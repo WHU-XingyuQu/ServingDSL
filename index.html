@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ServingDSL · 请求调度与 KV 缓存回收</title>
+<meta name="description" content="曲星宇的编译原理研究项目演示。从策略语言到增量执行计划，展示调度与缓存回收的编译过程和 L40 实验。">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#10283b;background:#f6f8f8;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1450px;width:93%;margin:auto;padding-bottom:3vh}
+header,footer,.row,nav,.brand{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{padding:19px 0;border-bottom:1px solid #d3dee2}
+.brand{font:700 21px/1.45 ui-monospace,Consolas,monospace;gap:11px;letter-spacing:-.6px}
+.brand b{color:#087462;font-size:24px}
+nav{gap:24px}a{color:#10675d;text-decoration:none;font-size:14px;font-weight:550}
+a:hover{text-decoration:underline}a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid #158c77;outline-offset:3px}
+.row{margin:clamp(19px,3.7vh,44px) 0 21px;align-items:baseline;flex-wrap:wrap;gap:6px}
+h1{font-size:clamp(22px,2.1vw,33px);margin:0;letter-spacing:-.4px;line-height:1.35;text-wrap:balance}
+.by{color:#506473;font-size:14px}
+section{display:grid;grid-template-columns:minmax(0,1fr) clamp(275px,24vw,338px);gap:clamp(18px,2.3vw,38px);align-items:start}
+.player{position:relative;overflow:hidden;background:#10283b;aspect-ratio:16/9;border-radius:10px;box-shadow:0 8px 24px #18354414}
+video{width:100%;height:100%;display:block}
+#start{display:none;position:absolute;inset:0 0 20% 0;width:100%;height:80%;background:none;border:0;cursor:pointer}
+#start span{display:grid;place-content:center;position:absolute;top:62.5%;left:50%;transform:translate(-50%,-50%);width:clamp(44px,5vw,76px);aspect-ratio:1;border-radius:50%;background:#63e1bb;box-shadow:0 4px 24px #00192070}
+#start span:before{content:"";border:solid transparent;border-left-color:#10283b;border-width:11px 0 11px 18px;margin-left:4px}
+#start:hover span{background:#cbf26a}#start:focus-visible{outline-offset:-4px}
+.row2{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d0dce0;padding:0 4px 12px;margin-bottom:8px}
+h2{font-size:18px;margin:0}.time{font:14px Consolas,monospace;color:#506473}
+ol{list-style:none;padding:0;margin:0}
+li button{cursor:pointer;display:flex;align-items:center;gap:15px;width:100%;border:0;background:transparent;padding:clamp(9px,1.01vw,15px) 10px;border-radius:6px;text-align:left;font:inherit;color:inherit;font-size:clamp(14px,1.12vw,16px)}
+li button:hover{background:#e6eeee}li button[aria-current]{background:#dbf1e9;color:#075d51;font-weight:650}
+li span{font:14px Consolas,monospace;color:#097562}
+footer{margin-top:24px;padding-top:17px;border-top:1px solid #d3dee2;color:#506473;font-size:13px;flex-wrap:wrap}
+footer a{font-size:13px}
+@media(max-width:960px){section{display:block}aside{margin-top:22px}ol{display:grid;grid-template-columns:1fr 1fr}nav{gap:12px}header{padding:14px 0}main{width:94%}.row{margin:18px 0 15px}}
+@media(max-width:620px){ol{display:block}.brand{font-size:17px;gap:5px}.brand b{font-size:18px}nav a{font-size:12px}nav{gap:12px;flex-wrap:wrap}header{gap:10px;flex-wrap:wrap}footer{gap:7px}.by{font-size:13px}h1{font-size:21px}.player{border-radius:6px}#start span:before{border-width:8px 0 8px 13px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><b aria-hidden="true">{ }</b> ServingDSL</div>
+<nav aria-label="项目材料">
+<a href="https://github.com/WHU-XingyuQu/ServingDSL/blob/v1.0.0/docs/core.md">核心代码</a>
+<a href="https://github.com/WHU-XingyuQu/ServingDSL/blob/v1.0.0/docs/tests.md">测试用例</a>
+<a href="https://github.com/WHU-XingyuQu/ServingDSL">GitHub ↗</a>
+</nav>
+</header>
+<div class="row"><h1>高并发大模型推理中的请求调度与 KV 缓存回收</h1><div class="by">编译原理研究项目　/　曲星宇</div></div>
+<section aria-label="项目演示">
+<div class="player">
+<video controls playsinline preload="metadata" poster="poster.jpg" aria-label="从策略语言到增量执行计划" src="ServingDSL-demo.mp4">
+<a href="ServingDSL-demo.mp4">打开 MP4</a>
+</video>
+<button id="start" aria-label="播放演示视频"><span></span></button>
+</div>
+<aside>
+<div class="row2"><h2>视频章节</h2><div class="time">04:26 · 1080p</div></div>
+<ol>
+<li><button data-t="0"><span>00:00</span>连续调度中的重复计算</button></li>
+<li><button data-t="14.56"><span>00:14</span>DSL 解析与语义检查</button></li>
+<li><button data-t="45.88"><span>00:45</span>请求选择与缓存回收</button></li>
+<li><button data-t="94.48"><span>01:34</span>执行计划与轨迹回放</button></li>
+<li><button data-t="125.96"><span>02:05</span>依赖分析与增量 IR</button></li>
+<li><button data-t="185.76"><span>03:05</span>L40 在线实验</button></li>
+<li><button data-t="231.36"><span>03:51</span>吞吐量与尾延迟</button></li>
+<li><button data-t="248.8"><span>04:08</span>增量维护的适用条件</button></li>
+</ol>
+</aside>
+</section>
+<footer><div id="msg" role="status">中文旁白 · 中文字幕</div><a href="https://github.com/WHU-XingyuQu/ServingDSL/releases/download/v1.0.0/ServingDSL-demo.mp4">下载 MP4（24.3 MB）</a></footer>
+</main>
+<script>
+const video=document.querySelector('video'),start=document.querySelector('#start'),list=Array.from(document.querySelectorAll('li button')),msg=document.querySelector('#msg');
+function sync(){
+ const last=list.filter(b=>Number(b.dataset.t)<=video.currentTime+0.001).pop();
+ for(const b of list)if(b===last)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+}
+function play(){video.play().catch(()=>{start.style.display='none';msg.textContent='请使用播放器左下角的播放按钮，或下载 MP4。'})}
+start.style.display='block';
+start.onclick=play;
+video.addEventListener('play',()=>{start.style.display='none';msg.textContent='中文旁白 · 中文字幕'});
+video.addEventListener('timeupdate',sync);
+video.addEventListener('error',()=>{start.style.display='none';msg.textContent='视频加载失败，请刷新页面或下载 MP4。'});
+for(const b of list)b.onclick=()=>{video.currentTime=Number(b.dataset.t);play();sync();if(innerWidth<=960)video.scrollIntoView({block:'center'})};
+sync();
+</script>
+</body>
+</html>
