@@ -1,0 +1,3 @@
+[Token(kind='evict', text='evict', line=1, col=1), Token(kind='order', text='order', line=1, col=7), Token(kind='by', text='by', line=1, col=13), Token(kind='ID', text='freq', line=1, col=16), Token(kind='asc', text='asc', line=1, col=21), Token(kind='take', text='take', line=1, col=25), Token(kind='ID', text='victims', line=1, col=30), Token(kind=';', text=';', line=1, col=37), Token(kind='EOF', text='', line=2, col=1)]
+Query(verb=Token(kind='evict', text='evict', line=1, col=1), predicates=(), order=Token(kind='ID', text='freq', line=1, col=16), desc=False, limit=Token(kind='ID', text='victims', line=1, col=30))
+Logical(action='evict', tests=(Test(left='refs', op='==', right=0), Test(left='pin', op='==', right=0)), order='freq', desc=False, limit='victims')

@@ -1,0 +1,5 @@
+SOURCE evict
+RESET IF COVERED (min 32)
+HEAP refs==0 & pin==0
+KEY freq,born,id
+TAKE victims

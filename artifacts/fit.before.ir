@@ -1,0 +1,5 @@
+SOURCE dispatch
+SCAN
+FILTER ready==1 & need<=budget
+SORT arrival,id
+TAKE slots FIT budget

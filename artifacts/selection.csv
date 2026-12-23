@@ -1,0 +1,28 @@
+id,kind,program,expected,actual
+1,normal,dispatch take slots;,"(1,)","(1,)"
+2,normal,dispatch order by need asc take slots;,"(3, 2)","(3, 2)"
+3,normal,dispatch order by priority desc take 4;,"(2, 3)","(2, 3)"
+4,normal,dispatch where need < 5 and priority >= 7 take 2;,"(2, 3)","(2, 3)"
+5,normal,evict take victims;,"(3, 4)","(3, 4)"
+6,normal,evict order by last asc take 1;,"(4,)","(4,)"
+7,normal,evict order by freq asc take victims;,"(3, 4)","(3, 4)"
+8,normal,evict where last > born and refs == 0 take 6;,"(3, 4)","(3, 4)"
+9,edge,dispatch take 0;,(),()
+10,edge,evict where pin == 1 take 2;,(),()
+11,edge,dispatch where need <= budget take 1;,"(1,)","(1,)"
+12,edge,dispatch where ready != 0 order by arrival desc take 2;,"(2, 3)","(2, 3)"
+13,edge,evict where refs >= victims take victims;,(),()
+14,edge,dispatch where priority == 7 take slots;,"(2, 3)","(2, 3)"
+15,error,dispatch take @;,1:15 E01,1:15 E01
+16,error,evict take 2,1:13 E02,1:13 E02
+17,error,evict where refs = 0 take 2;,1:18 E01,1:18 E01
+18,error,dispatch order by need take 2;,1:24 E02,1:24 E02
+19,error,dispatch where refs == 0 take 1;,1:16 E03,1:16 E03
+20,error,evict order by budget asc take 1;,1:16 E03,1:16 E03
+21,error,dispatch where need <= slots take 1;,1:24 E08,1:24 E08
+22,error,dispatch take budget;,1:15 E09,1:15 E09
+23,error,evict where pin == 2 take 1;,1:20 E08,1:20 E08
+24,error,"dispatch
+  take 2147483648;",2:8 E06,2:8 E06
+25,error,dispatchx take 1;,1:1 E02,1:1 E02
+26,error,evict take 1; evict take 2;,1:15 E02,1:15 E02

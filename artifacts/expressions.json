@@ -1,0 +1,504 @@
+{
+  "score = n + 0.5 * mean(g + 1000000 * a + 100000 * cand);": {
+    "source": "score = n + 0.5 * mean(g + 1000000 * a + 100000 * cand);",
+    "tokens": [
+      [
+        "score",
+        "score",
+        1,
+        1
+      ],
+      [
+        "=",
+        "=",
+        1,
+        7
+      ],
+      [
+        "ID",
+        "n",
+        1,
+        9
+      ],
+      [
+        "+",
+        "+",
+        1,
+        11
+      ],
+      [
+        "NUM",
+        "0.5",
+        1,
+        13
+      ],
+      [
+        "*",
+        "*",
+        1,
+        17
+      ],
+      [
+        "mean",
+        "mean",
+        1,
+        19
+      ],
+      [
+        "(",
+        "(",
+        1,
+        23
+      ],
+      [
+        "ID",
+        "g",
+        1,
+        24
+      ],
+      [
+        "+",
+        "+",
+        1,
+        26
+      ],
+      [
+        "NUM",
+        "1000000",
+        1,
+        28
+      ],
+      [
+        "*",
+        "*",
+        1,
+        36
+      ],
+      [
+        "ID",
+        "a",
+        1,
+        38
+      ],
+      [
+        "+",
+        "+",
+        1,
+        40
+      ],
+      [
+        "NUM",
+        "100000",
+        1,
+        42
+      ],
+      [
+        "*",
+        "*",
+        1,
+        49
+      ],
+      [
+        "ID",
+        "cand",
+        1,
+        51
+      ],
+      [
+        ")",
+        ")",
+        1,
+        55
+      ],
+      [
+        ";",
+        ";",
+        1,
+        56
+      ],
+      [
+        "EOF",
+        "",
+        1,
+        57
+      ]
+    ],
+    "ast": "+(n,*(0.5,mean(+(+(g,*(1000000,a)),*(100000,cand)))))",
+    "ir": "LOAD n CONST 0.5 MEAN { LOAD g CONST 1000000 LOAD a MUL ADD CONST 100000 LOAD cand MUL ADD } MUL ADD",
+    "fields": [
+      "a",
+      "cand",
+      "g",
+      "n"
+    ],
+    "domain": true,
+    "initial": {
+      "dirty": [],
+      "valid": [],
+      "before": "EVAL X\nEVAL Y\nSORT\n",
+      "after": "EVAL X\nEVAL Y\nSORT\n",
+      "full": {
+        "values": {
+          "X": 600003.5,
+          "Y": 150004.5
+        },
+        "order": [
+          "X",
+          "Y"
+        ],
+        "stack_ops": 28
+      },
+      "optimized": {
+        "values": {
+          "X": 600003.5,
+          "Y": 150004.5
+        },
+        "order": [
+          "X",
+          "Y"
+        ],
+        "stack_ops": 28
+      }
+    },
+    "completion": {
+      "dirty": [
+        "X"
+      ],
+      "valid": [
+        "Y"
+      ],
+      "before": "EVAL X\nEVAL Y\nSORT\n",
+      "after": "EVAL X\nREUSE Y\nSORT\n",
+      "full": {
+        "values": {
+          "X": 100003.0,
+          "Y": 150004.5
+        },
+        "order": [
+          "Y",
+          "X"
+        ],
+        "stack_ops": 28
+      },
+      "optimized": {
+        "values": {
+          "X": 100003.0,
+          "Y": 150004.5
+        },
+        "order": [
+          "Y",
+          "X"
+        ],
+        "stack_ops": 14
+      }
+    },
+    "smaller_batch": {
+      "dirty": [],
+      "valid": [
+        "X"
+      ],
+      "before": "EVAL X\nEVAL Y\nSORT\n",
+      "after": "REUSE X\nEVAL Y\nSORT\n",
+      "full": {
+        "values": {
+          "X": 100003.0,
+          "Y": 100004.5
+        },
+        "order": [
+          "Y",
+          "X"
+        ],
+        "stack_ops": 28
+      },
+      "optimized": {
+        "values": {
+          "X": 100003.0,
+          "Y": 100004.5
+        },
+        "order": [
+          "Y",
+          "X"
+        ],
+        "stack_ops": 14
+      }
+    }
+  },
+  "score = n;": {
+    "source": "score = n;",
+    "tokens": [
+      [
+        "score",
+        "score",
+        1,
+        1
+      ],
+      [
+        "=",
+        "=",
+        1,
+        7
+      ],
+      [
+        "ID",
+        "n",
+        1,
+        9
+      ],
+      [
+        ";",
+        ";",
+        1,
+        10
+      ],
+      [
+        "EOF",
+        "",
+        1,
+        11
+      ]
+    ],
+    "ast": "n",
+    "ir": "LOAD n",
+    "fields": [
+      "n"
+    ],
+    "domain": false,
+    "initial": {
+      "dirty": [],
+      "valid": [],
+      "before": "EVAL X\nEVAL Y\nSORT\n",
+      "after": "EVAL X\nEVAL Y\nSORT\n",
+      "full": {
+        "values": {
+          "X": 2.0,
+          "Y": 3.0
+        },
+        "order": [
+          "Y",
+          "X"
+        ],
+        "stack_ops": 2
+      },
+      "optimized": {
+        "values": {
+          "X": 2.0,
+          "Y": 3.0
+        },
+        "order": [
+          "Y",
+          "X"
+        ],
+        "stack_ops": 2
+      }
+    },
+    "completion": {
+      "dirty": [],
+      "valid": [
+        "X",
+        "Y"
+      ],
+      "before": "EVAL X\nEVAL Y\nSORT\n",
+      "after": "REUSE X\nREUSE Y\nSORT\n",
+      "full": {
+        "values": {
+          "X": 2.0,
+          "Y": 3.0
+        },
+        "order": [
+          "Y",
+          "X"
+        ],
+        "stack_ops": 2
+      },
+      "optimized": {
+        "values": {
+          "X": 2.0,
+          "Y": 3.0
+        },
+        "order": [
+          "Y",
+          "X"
+        ],
+        "stack_ops": 0
+      }
+    },
+    "smaller_batch": {
+      "dirty": [],
+      "valid": [
+        "X",
+        "Y"
+      ],
+      "before": "EVAL X\nEVAL Y\nSORT\n",
+      "after": "REUSE X\nREUSE Y\nSORT\n",
+      "full": {
+        "values": {
+          "X": 2.0,
+          "Y": 3.0
+        },
+        "order": [
+          "Y",
+          "X"
+        ],
+        "stack_ops": 2
+      },
+      "optimized": {
+        "values": {
+          "X": 2.0,
+          "Y": 3.0
+        },
+        "order": [
+          "Y",
+          "X"
+        ],
+        "stack_ops": 0
+      }
+    }
+  },
+  "score = mean(1);": {
+    "source": "score = mean(1);",
+    "tokens": [
+      [
+        "score",
+        "score",
+        1,
+        1
+      ],
+      [
+        "=",
+        "=",
+        1,
+        7
+      ],
+      [
+        "mean",
+        "mean",
+        1,
+        9
+      ],
+      [
+        "(",
+        "(",
+        1,
+        13
+      ],
+      [
+        "NUM",
+        "1",
+        1,
+        14
+      ],
+      [
+        ")",
+        ")",
+        1,
+        15
+      ],
+      [
+        ";",
+        ";",
+        1,
+        16
+      ],
+      [
+        "EOF",
+        "",
+        1,
+        17
+      ]
+    ],
+    "ast": "mean(1)",
+    "ir": "MEAN { CONST 1 }",
+    "fields": [],
+    "domain": true,
+    "initial": {
+      "dirty": [],
+      "valid": [],
+      "before": "EVAL X\nEVAL Y\nSORT\n",
+      "after": "EVAL X\nEVAL Y\nSORT\n",
+      "full": {
+        "values": {
+          "X": 1.0,
+          "Y": 1.0
+        },
+        "order": [
+          "X",
+          "Y"
+        ],
+        "stack_ops": 4
+      },
+      "optimized": {
+        "values": {
+          "X": 1.0,
+          "Y": 1.0
+        },
+        "order": [
+          "X",
+          "Y"
+        ],
+        "stack_ops": 4
+      }
+    },
+    "completion": {
+      "dirty": [],
+      "valid": [
+        "X",
+        "Y"
+      ],
+      "before": "EVAL X\nEVAL Y\nSORT\n",
+      "after": "REUSE X\nREUSE Y\nSORT\n",
+      "full": {
+        "values": {
+          "X": 1.0,
+          "Y": 1.0
+        },
+        "order": [
+          "X",
+          "Y"
+        ],
+        "stack_ops": 4
+      },
+      "optimized": {
+        "values": {
+          "X": 1.0,
+          "Y": 1.0
+        },
+        "order": [
+          "X",
+          "Y"
+        ],
+        "stack_ops": 0
+      }
+    },
+    "smaller_batch": {
+      "dirty": [],
+      "valid": [
+        "X",
+        "Y"
+      ],
+      "before": "EVAL X\nEVAL Y\nSORT\n",
+      "after": "REUSE X\nREUSE Y\nSORT\n",
+      "full": {
+        "values": {
+          "X": 1.0,
+          "Y": 1.0
+        },
+        "order": [
+          "X",
+          "Y"
+        ],
+        "stack_ops": 4
+      },
+      "optimized": {
+        "values": {
+          "X": 1.0,
+          "Y": 1.0
+        },
+        "order": [
+          "X",
+          "Y"
+        ],
+        "stack_ops": 0
+      }
+    }
+  }
+}

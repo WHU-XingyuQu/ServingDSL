@@ -1,0 +1,1347 @@
+{
+  "requests": {
+    "4": {
+      "ready": 0,
+      "arrival": 0,
+      "need": 1,
+      "priority": 9
+    },
+    "1": {
+      "ready": 1,
+      "arrival": 1,
+      "need": 5,
+      "priority": 1
+    },
+    "2": {
+      "ready": 1,
+      "arrival": 2,
+      "need": 2,
+      "priority": 7
+    },
+    "3": {
+      "ready": 1,
+      "arrival": 2,
+      "need": 1,
+      "priority": 7
+    }
+  },
+  "blocks": {
+    "1": {
+      "refs": 1,
+      "pin": 0,
+      "born": 1,
+      "last": 1,
+      "freq": 1
+    },
+    "2": {
+      "refs": 0,
+      "pin": 1,
+      "born": 2,
+      "last": 2,
+      "freq": 1
+    },
+    "3": {
+      "refs": 0,
+      "pin": 0,
+      "born": 3,
+      "last": 9,
+      "freq": 1
+    },
+    "4": {
+      "refs": 0,
+      "pin": 0,
+      "born": 4,
+      "last": 5,
+      "freq": 3
+    }
+  },
+  "examples": {
+    "D0": {
+      "source": "dispatch take slots;\n",
+      "tokens": [
+        {
+          "kind": "dispatch",
+          "text": "dispatch",
+          "line": 1,
+          "col": 1
+        },
+        {
+          "kind": "take",
+          "text": "take",
+          "line": 1,
+          "col": 10
+        },
+        {
+          "kind": "ID",
+          "text": "slots",
+          "line": 1,
+          "col": 15
+        },
+        {
+          "kind": ";",
+          "text": ";",
+          "line": 1,
+          "col": 20
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "line": 2,
+          "col": 1
+        }
+      ],
+      "ast": {
+        "verb": {
+          "kind": "dispatch",
+          "text": "dispatch",
+          "line": 1,
+          "col": 1
+        },
+        "predicates": [],
+        "order": null,
+        "desc": false,
+        "limit": {
+          "kind": "ID",
+          "text": "slots",
+          "line": 1,
+          "col": 15
+        }
+      },
+      "logical": {
+        "action": "dispatch",
+        "tests": [
+          {
+            "left": "ready",
+            "op": "==",
+            "right": 1
+          }
+        ],
+        "order": "arrival",
+        "desc": false,
+        "limit": "slots"
+      },
+      "index_fields": [
+        "arrival",
+        "ready"
+      ],
+      "full": "SOURCE dispatch\nSCAN\nFILTER ready==1\nSORT arrival,id\nTAKE slots FIT budget\n",
+      "optimized": "SOURCE dispatch\nSTREAM IF ORDERED ELSE INDEX\nWATCH arrival,ready\nINDEX ready==1\nKEY arrival,id\nPROBE true\nTAKE slots FIT budget\n",
+      "calls": [
+        {
+          "writes": {
+            "4": {
+              "ready": 0,
+              "arrival": 0,
+              "need": 1,
+              "priority": 9
+            },
+            "1": {
+              "ready": 1,
+              "arrival": 1,
+              "need": 5,
+              "priority": 1
+            },
+            "2": {
+              "ready": 1,
+              "arrival": 2,
+              "need": 2,
+              "priority": 7
+            },
+            "3": {
+              "ready": 1,
+              "arrival": 2,
+              "need": 1,
+              "priority": 7
+            }
+          },
+          "env": {
+            "slots": 2,
+            "budget": 3
+          },
+          "output": []
+        },
+        {
+          "writes": {},
+          "env": {
+            "slots": 2,
+            "budget": 5
+          },
+          "output": [
+            1
+          ]
+        },
+        {
+          "writes": {},
+          "env": {
+            "slots": 2,
+            "budget": 6
+          },
+          "output": [
+            1
+          ]
+        }
+      ]
+    },
+    "D": {
+      "source": "dispatch where need <= budget take slots;\n",
+      "tokens": [
+        {
+          "kind": "dispatch",
+          "text": "dispatch",
+          "line": 1,
+          "col": 1
+        },
+        {
+          "kind": "where",
+          "text": "where",
+          "line": 1,
+          "col": 10
+        },
+        {
+          "kind": "ID",
+          "text": "need",
+          "line": 1,
+          "col": 16
+        },
+        {
+          "kind": "CMP",
+          "text": "<=",
+          "line": 1,
+          "col": 21
+        },
+        {
+          "kind": "ID",
+          "text": "budget",
+          "line": 1,
+          "col": 24
+        },
+        {
+          "kind": "take",
+          "text": "take",
+          "line": 1,
+          "col": 31
+        },
+        {
+          "kind": "ID",
+          "text": "slots",
+          "line": 1,
+          "col": 36
+        },
+        {
+          "kind": ";",
+          "text": ";",
+          "line": 1,
+          "col": 41
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "line": 2,
+          "col": 1
+        }
+      ],
+      "ast": {
+        "verb": {
+          "kind": "dispatch",
+          "text": "dispatch",
+          "line": 1,
+          "col": 1
+        },
+        "predicates": [
+          [
+            {
+              "kind": "ID",
+              "text": "need",
+              "line": 1,
+              "col": 16
+            },
+            {
+              "kind": "CMP",
+              "text": "<=",
+              "line": 1,
+              "col": 21
+            },
+            {
+              "kind": "ID",
+              "text": "budget",
+              "line": 1,
+              "col": 24
+            }
+          ]
+        ],
+        "order": null,
+        "desc": false,
+        "limit": {
+          "kind": "ID",
+          "text": "slots",
+          "line": 1,
+          "col": 36
+        }
+      },
+      "logical": {
+        "action": "dispatch",
+        "tests": [
+          {
+            "left": "ready",
+            "op": "==",
+            "right": 1
+          },
+          {
+            "left": "need",
+            "op": "<=",
+            "right": "budget"
+          }
+        ],
+        "order": "arrival",
+        "desc": false,
+        "limit": "slots"
+      },
+      "index_fields": [
+        "arrival",
+        "ready"
+      ],
+      "full": "SOURCE dispatch\nSCAN\nFILTER ready==1 & need<=budget\nSORT arrival,id\nTAKE slots FIT budget\n",
+      "optimized": "SOURCE dispatch\nSTREAM IF ORDERED ELSE INDEX\nWATCH arrival,ready\nINDEX ready==1\nKEY arrival,id\nPROBE need<=budget\nTAKE slots FIT budget\n",
+      "calls": [
+        {
+          "writes": {
+            "4": {
+              "ready": 0,
+              "arrival": 0,
+              "need": 1,
+              "priority": 9
+            },
+            "1": {
+              "ready": 1,
+              "arrival": 1,
+              "need": 5,
+              "priority": 1
+            },
+            "2": {
+              "ready": 1,
+              "arrival": 2,
+              "need": 2,
+              "priority": 7
+            },
+            "3": {
+              "ready": 1,
+              "arrival": 2,
+              "need": 1,
+              "priority": 7
+            }
+          },
+          "env": {
+            "slots": 2,
+            "budget": 3
+          },
+          "output": [
+            2,
+            3
+          ]
+        },
+        {
+          "writes": {},
+          "env": {
+            "slots": 2,
+            "budget": 5
+          },
+          "output": [
+            1
+          ]
+        },
+        {
+          "writes": {},
+          "env": {
+            "slots": 2,
+            "budget": 6
+          },
+          "output": [
+            1
+          ]
+        }
+      ]
+    },
+    "Dlt": {
+      "source": "dispatch where need < budget take slots;\n",
+      "tokens": [
+        {
+          "kind": "dispatch",
+          "text": "dispatch",
+          "line": 1,
+          "col": 1
+        },
+        {
+          "kind": "where",
+          "text": "where",
+          "line": 1,
+          "col": 10
+        },
+        {
+          "kind": "ID",
+          "text": "need",
+          "line": 1,
+          "col": 16
+        },
+        {
+          "kind": "CMP",
+          "text": "<",
+          "line": 1,
+          "col": 21
+        },
+        {
+          "kind": "ID",
+          "text": "budget",
+          "line": 1,
+          "col": 23
+        },
+        {
+          "kind": "take",
+          "text": "take",
+          "line": 1,
+          "col": 30
+        },
+        {
+          "kind": "ID",
+          "text": "slots",
+          "line": 1,
+          "col": 35
+        },
+        {
+          "kind": ";",
+          "text": ";",
+          "line": 1,
+          "col": 40
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "line": 2,
+          "col": 1
+        }
+      ],
+      "ast": {
+        "verb": {
+          "kind": "dispatch",
+          "text": "dispatch",
+          "line": 1,
+          "col": 1
+        },
+        "predicates": [
+          [
+            {
+              "kind": "ID",
+              "text": "need",
+              "line": 1,
+              "col": 16
+            },
+            {
+              "kind": "CMP",
+              "text": "<",
+              "line": 1,
+              "col": 21
+            },
+            {
+              "kind": "ID",
+              "text": "budget",
+              "line": 1,
+              "col": 23
+            }
+          ]
+        ],
+        "order": null,
+        "desc": false,
+        "limit": {
+          "kind": "ID",
+          "text": "slots",
+          "line": 1,
+          "col": 35
+        }
+      },
+      "logical": {
+        "action": "dispatch",
+        "tests": [
+          {
+            "left": "ready",
+            "op": "==",
+            "right": 1
+          },
+          {
+            "left": "need",
+            "op": "<",
+            "right": "budget"
+          }
+        ],
+        "order": "arrival",
+        "desc": false,
+        "limit": "slots"
+      },
+      "index_fields": [
+        "arrival",
+        "ready"
+      ],
+      "full": "SOURCE dispatch\nSCAN\nFILTER ready==1 & need<budget\nSORT arrival,id\nTAKE slots FIT budget\n",
+      "optimized": "SOURCE dispatch\nSTREAM IF ORDERED ELSE INDEX\nWATCH arrival,ready\nINDEX ready==1\nKEY arrival,id\nPROBE need<budget\nTAKE slots FIT budget\n",
+      "calls": [
+        {
+          "writes": {
+            "4": {
+              "ready": 0,
+              "arrival": 0,
+              "need": 1,
+              "priority": 9
+            },
+            "1": {
+              "ready": 1,
+              "arrival": 1,
+              "need": 5,
+              "priority": 1
+            },
+            "2": {
+              "ready": 1,
+              "arrival": 2,
+              "need": 2,
+              "priority": 7
+            },
+            "3": {
+              "ready": 1,
+              "arrival": 2,
+              "need": 1,
+              "priority": 7
+            }
+          },
+          "env": {
+            "slots": 2,
+            "budget": 3
+          },
+          "output": [
+            2,
+            3
+          ]
+        },
+        {
+          "writes": {},
+          "env": {
+            "slots": 2,
+            "budget": 5
+          },
+          "output": [
+            2,
+            3
+          ]
+        },
+        {
+          "writes": {},
+          "env": {
+            "slots": 2,
+            "budget": 6
+          },
+          "output": [
+            1
+          ]
+        }
+      ]
+    },
+    "Dn": {
+      "source": "dispatch where need <= budget order by need asc take slots;\n",
+      "tokens": [
+        {
+          "kind": "dispatch",
+          "text": "dispatch",
+          "line": 1,
+          "col": 1
+        },
+        {
+          "kind": "where",
+          "text": "where",
+          "line": 1,
+          "col": 10
+        },
+        {
+          "kind": "ID",
+          "text": "need",
+          "line": 1,
+          "col": 16
+        },
+        {
+          "kind": "CMP",
+          "text": "<=",
+          "line": 1,
+          "col": 21
+        },
+        {
+          "kind": "ID",
+          "text": "budget",
+          "line": 1,
+          "col": 24
+        },
+        {
+          "kind": "order",
+          "text": "order",
+          "line": 1,
+          "col": 31
+        },
+        {
+          "kind": "by",
+          "text": "by",
+          "line": 1,
+          "col": 37
+        },
+        {
+          "kind": "ID",
+          "text": "need",
+          "line": 1,
+          "col": 40
+        },
+        {
+          "kind": "asc",
+          "text": "asc",
+          "line": 1,
+          "col": 45
+        },
+        {
+          "kind": "take",
+          "text": "take",
+          "line": 1,
+          "col": 49
+        },
+        {
+          "kind": "ID",
+          "text": "slots",
+          "line": 1,
+          "col": 54
+        },
+        {
+          "kind": ";",
+          "text": ";",
+          "line": 1,
+          "col": 59
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "line": 2,
+          "col": 1
+        }
+      ],
+      "ast": {
+        "verb": {
+          "kind": "dispatch",
+          "text": "dispatch",
+          "line": 1,
+          "col": 1
+        },
+        "predicates": [
+          [
+            {
+              "kind": "ID",
+              "text": "need",
+              "line": 1,
+              "col": 16
+            },
+            {
+              "kind": "CMP",
+              "text": "<=",
+              "line": 1,
+              "col": 21
+            },
+            {
+              "kind": "ID",
+              "text": "budget",
+              "line": 1,
+              "col": 24
+            }
+          ]
+        ],
+        "order": {
+          "kind": "ID",
+          "text": "need",
+          "line": 1,
+          "col": 40
+        },
+        "desc": false,
+        "limit": {
+          "kind": "ID",
+          "text": "slots",
+          "line": 1,
+          "col": 54
+        }
+      },
+      "logical": {
+        "action": "dispatch",
+        "tests": [
+          {
+            "left": "ready",
+            "op": "==",
+            "right": 1
+          },
+          {
+            "left": "need",
+            "op": "<=",
+            "right": "budget"
+          }
+        ],
+        "order": "need",
+        "desc": false,
+        "limit": "slots"
+      },
+      "index_fields": [
+        "arrival",
+        "need",
+        "ready"
+      ],
+      "full": "SOURCE dispatch\nSCAN\nFILTER ready==1 & need<=budget\nSORT need,arrival,id\nTAKE slots FIT budget\n",
+      "optimized": "SOURCE dispatch\nSCAN IF PEAK<=8 ELSE INDEX\nWATCH arrival,need,ready\nINDEX ready==1\nKEY need,arrival,id\nPROBE need<=budget\nTAKE slots FIT budget\n",
+      "calls": [
+        {
+          "writes": {
+            "4": {
+              "ready": 0,
+              "arrival": 0,
+              "need": 1,
+              "priority": 9
+            },
+            "1": {
+              "ready": 1,
+              "arrival": 1,
+              "need": 5,
+              "priority": 1
+            },
+            "2": {
+              "ready": 1,
+              "arrival": 2,
+              "need": 2,
+              "priority": 7
+            },
+            "3": {
+              "ready": 1,
+              "arrival": 2,
+              "need": 1,
+              "priority": 7
+            }
+          },
+          "env": {
+            "slots": 2,
+            "budget": 3
+          },
+          "output": [
+            3,
+            2
+          ]
+        },
+        {
+          "writes": {},
+          "env": {
+            "slots": 2,
+            "budget": 5
+          },
+          "output": [
+            3,
+            2
+          ]
+        },
+        {
+          "writes": {},
+          "env": {
+            "slots": 2,
+            "budget": 6
+          },
+          "output": [
+            3,
+            2
+          ]
+        }
+      ]
+    },
+    "E": {
+      "source": "evict order by last asc take victims;\n",
+      "tokens": [
+        {
+          "kind": "evict",
+          "text": "evict",
+          "line": 1,
+          "col": 1
+        },
+        {
+          "kind": "order",
+          "text": "order",
+          "line": 1,
+          "col": 7
+        },
+        {
+          "kind": "by",
+          "text": "by",
+          "line": 1,
+          "col": 13
+        },
+        {
+          "kind": "ID",
+          "text": "last",
+          "line": 1,
+          "col": 16
+        },
+        {
+          "kind": "asc",
+          "text": "asc",
+          "line": 1,
+          "col": 21
+        },
+        {
+          "kind": "take",
+          "text": "take",
+          "line": 1,
+          "col": 25
+        },
+        {
+          "kind": "ID",
+          "text": "victims",
+          "line": 1,
+          "col": 30
+        },
+        {
+          "kind": ";",
+          "text": ";",
+          "line": 1,
+          "col": 37
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "line": 2,
+          "col": 1
+        }
+      ],
+      "ast": {
+        "verb": {
+          "kind": "evict",
+          "text": "evict",
+          "line": 1,
+          "col": 1
+        },
+        "predicates": [],
+        "order": {
+          "kind": "ID",
+          "text": "last",
+          "line": 1,
+          "col": 16
+        },
+        "desc": false,
+        "limit": {
+          "kind": "ID",
+          "text": "victims",
+          "line": 1,
+          "col": 30
+        }
+      },
+      "logical": {
+        "action": "evict",
+        "tests": [
+          {
+            "left": "refs",
+            "op": "==",
+            "right": 0
+          },
+          {
+            "left": "pin",
+            "op": "==",
+            "right": 0
+          }
+        ],
+        "order": "last",
+        "desc": false,
+        "limit": "victims"
+      },
+      "index_fields": [
+        "born",
+        "last",
+        "pin",
+        "refs"
+      ],
+      "full": "SOURCE evict\nSCAN\nFILTER refs==0 & pin==0\nSORT last,born,id\nTAKE victims\n",
+      "optimized": "SOURCE evict\nRESET IF COVERED (min 32)\nHEAP refs==0 & pin==0\nKEY last,born,id\nTAKE victims\n",
+      "calls": [
+        {
+          "writes": {
+            "1": {
+              "refs": 1,
+              "pin": 0,
+              "born": 1,
+              "last": 1,
+              "freq": 1
+            },
+            "2": {
+              "refs": 0,
+              "pin": 1,
+              "born": 2,
+              "last": 2,
+              "freq": 1
+            },
+            "3": {
+              "refs": 0,
+              "pin": 0,
+              "born": 3,
+              "last": 9,
+              "freq": 1
+            },
+            "4": {
+              "refs": 0,
+              "pin": 0,
+              "born": 4,
+              "last": 5,
+              "freq": 3
+            }
+          },
+          "env": {
+            "victims": 1
+          },
+          "output": [
+            4
+          ]
+        },
+        {
+          "writes": {},
+          "env": {
+            "victims": 2
+          },
+          "output": [
+            4,
+            3
+          ]
+        },
+        {
+          "writes": {
+            "4": {
+              "refs": 1,
+              "pin": 0,
+              "born": 4,
+              "last": 5,
+              "freq": 3
+            }
+          },
+          "env": {
+            "victims": 1
+          },
+          "output": [
+            3
+          ]
+        }
+      ]
+    },
+    "Ev": {
+      "source": "evict where freq <= victims order by last asc take victims;\n",
+      "tokens": [
+        {
+          "kind": "evict",
+          "text": "evict",
+          "line": 1,
+          "col": 1
+        },
+        {
+          "kind": "where",
+          "text": "where",
+          "line": 1,
+          "col": 7
+        },
+        {
+          "kind": "ID",
+          "text": "freq",
+          "line": 1,
+          "col": 13
+        },
+        {
+          "kind": "CMP",
+          "text": "<=",
+          "line": 1,
+          "col": 18
+        },
+        {
+          "kind": "ID",
+          "text": "victims",
+          "line": 1,
+          "col": 21
+        },
+        {
+          "kind": "order",
+          "text": "order",
+          "line": 1,
+          "col": 29
+        },
+        {
+          "kind": "by",
+          "text": "by",
+          "line": 1,
+          "col": 35
+        },
+        {
+          "kind": "ID",
+          "text": "last",
+          "line": 1,
+          "col": 38
+        },
+        {
+          "kind": "asc",
+          "text": "asc",
+          "line": 1,
+          "col": 43
+        },
+        {
+          "kind": "take",
+          "text": "take",
+          "line": 1,
+          "col": 47
+        },
+        {
+          "kind": "ID",
+          "text": "victims",
+          "line": 1,
+          "col": 52
+        },
+        {
+          "kind": ";",
+          "text": ";",
+          "line": 1,
+          "col": 59
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "line": 2,
+          "col": 1
+        }
+      ],
+      "ast": {
+        "verb": {
+          "kind": "evict",
+          "text": "evict",
+          "line": 1,
+          "col": 1
+        },
+        "predicates": [
+          [
+            {
+              "kind": "ID",
+              "text": "freq",
+              "line": 1,
+              "col": 13
+            },
+            {
+              "kind": "CMP",
+              "text": "<=",
+              "line": 1,
+              "col": 18
+            },
+            {
+              "kind": "ID",
+              "text": "victims",
+              "line": 1,
+              "col": 21
+            }
+          ]
+        ],
+        "order": {
+          "kind": "ID",
+          "text": "last",
+          "line": 1,
+          "col": 38
+        },
+        "desc": false,
+        "limit": {
+          "kind": "ID",
+          "text": "victims",
+          "line": 1,
+          "col": 52
+        }
+      },
+      "logical": {
+        "action": "evict",
+        "tests": [
+          {
+            "left": "refs",
+            "op": "==",
+            "right": 0
+          },
+          {
+            "left": "pin",
+            "op": "==",
+            "right": 0
+          },
+          {
+            "left": "freq",
+            "op": "<=",
+            "right": "victims"
+          }
+        ],
+        "order": "last",
+        "desc": false,
+        "limit": "victims"
+      },
+      "index_fields": [
+        "born",
+        "last",
+        "pin",
+        "refs"
+      ],
+      "full": "SOURCE evict\nSCAN\nFILTER refs==0 & pin==0 & freq<=victims\nSORT last,born,id\nTAKE victims\n",
+      "optimized": "SOURCE evict\nWATCH born,last,pin,refs\nINDEX refs==0 & pin==0\nKEY last,born,id\nPROBE freq<=victims\nTAKE victims\n",
+      "calls": [
+        {
+          "writes": {
+            "1": {
+              "refs": 1,
+              "pin": 0,
+              "born": 1,
+              "last": 1,
+              "freq": 1
+            },
+            "2": {
+              "refs": 0,
+              "pin": 1,
+              "born": 2,
+              "last": 2,
+              "freq": 1
+            },
+            "3": {
+              "refs": 0,
+              "pin": 0,
+              "born": 3,
+              "last": 9,
+              "freq": 1
+            },
+            "4": {
+              "refs": 0,
+              "pin": 0,
+              "born": 4,
+              "last": 5,
+              "freq": 3
+            }
+          },
+          "env": {
+            "victims": 1
+          },
+          "output": [
+            3
+          ]
+        },
+        {
+          "writes": {},
+          "env": {
+            "victims": 2
+          },
+          "output": [
+            3
+          ]
+        },
+        {
+          "writes": {
+            "4": {
+              "refs": 1,
+              "pin": 0,
+              "born": 4,
+              "last": 5,
+              "freq": 3
+            }
+          },
+          "env": {
+            "victims": 1
+          },
+          "output": [
+            3
+          ]
+        }
+      ]
+    },
+    "Ep": {
+      "source": "evict where pin == 1 take victims;\n",
+      "tokens": [
+        {
+          "kind": "evict",
+          "text": "evict",
+          "line": 1,
+          "col": 1
+        },
+        {
+          "kind": "where",
+          "text": "where",
+          "line": 1,
+          "col": 7
+        },
+        {
+          "kind": "ID",
+          "text": "pin",
+          "line": 1,
+          "col": 13
+        },
+        {
+          "kind": "CMP",
+          "text": "==",
+          "line": 1,
+          "col": 17
+        },
+        {
+          "kind": "INT",
+          "text": "1",
+          "line": 1,
+          "col": 20
+        },
+        {
+          "kind": "take",
+          "text": "take",
+          "line": 1,
+          "col": 22
+        },
+        {
+          "kind": "ID",
+          "text": "victims",
+          "line": 1,
+          "col": 27
+        },
+        {
+          "kind": ";",
+          "text": ";",
+          "line": 1,
+          "col": 34
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "line": 2,
+          "col": 1
+        }
+      ],
+      "ast": {
+        "verb": {
+          "kind": "evict",
+          "text": "evict",
+          "line": 1,
+          "col": 1
+        },
+        "predicates": [
+          [
+            {
+              "kind": "ID",
+              "text": "pin",
+              "line": 1,
+              "col": 13
+            },
+            {
+              "kind": "CMP",
+              "text": "==",
+              "line": 1,
+              "col": 17
+            },
+            {
+              "kind": "INT",
+              "text": "1",
+              "line": 1,
+              "col": 20
+            }
+          ]
+        ],
+        "order": null,
+        "desc": false,
+        "limit": {
+          "kind": "ID",
+          "text": "victims",
+          "line": 1,
+          "col": 27
+        }
+      },
+      "logical": {
+        "action": "evict",
+        "tests": [
+          {
+            "left": "refs",
+            "op": "==",
+            "right": 0
+          },
+          {
+            "left": "pin",
+            "op": "==",
+            "right": 0
+          },
+          {
+            "left": "pin",
+            "op": "==",
+            "right": 1
+          }
+        ],
+        "order": "born",
+        "desc": false,
+        "limit": "victims"
+      },
+      "index_fields": [
+        "born",
+        "pin",
+        "refs"
+      ],
+      "full": "SOURCE evict\nSCAN\nFILTER refs==0 & pin==0 & pin==1\nSORT born,id\nTAKE victims\n",
+      "optimized": "SOURCE evict\nRESET IF COVERED (min 32)\nHEAP refs==0 & pin==0 & pin==1\nKEY born,id\nTAKE victims\n",
+      "calls": [
+        {
+          "writes": {
+            "1": {
+              "refs": 1,
+              "pin": 0,
+              "born": 1,
+              "last": 1,
+              "freq": 1
+            },
+            "2": {
+              "refs": 0,
+              "pin": 1,
+              "born": 2,
+              "last": 2,
+              "freq": 1
+            },
+            "3": {
+              "refs": 0,
+              "pin": 0,
+              "born": 3,
+              "last": 9,
+              "freq": 1
+            },
+            "4": {
+              "refs": 0,
+              "pin": 0,
+              "born": 4,
+              "last": 5,
+              "freq": 3
+            }
+          },
+          "env": {
+            "victims": 1
+          },
+          "output": []
+        },
+        {
+          "writes": {},
+          "env": {
+            "victims": 2
+          },
+          "output": []
+        },
+        {
+          "writes": {
+            "4": {
+              "refs": 1,
+              "pin": 0,
+              "born": 4,
+              "last": 5,
+              "freq": 3
+            }
+          },
+          "env": {
+            "victims": 1
+          },
+          "output": []
+        }
+      ]
+    }
+  },
+  "errors": {
+    "evict where refs = 0 take 2;": "1:18 E01 illegal character =",
+    "dispatch order by need take 2;": "1:24 E02 expected asc or desc",
+    "dispatch where refs == 0 take 1;": "1:16 E03 out of scope refs",
+    "dispatch where need <= slots take 1;": "1:24 E08 expected cost",
+    "dispatch take budget;": "1:15 E09 expected slots"
+  }
+}

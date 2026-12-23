@@ -1,0 +1,7 @@
+SOURCE dispatch
+STREAM IF ORDERED ELSE INDEX
+WATCH arrival,ready
+INDEX ready==1
+KEY arrival,id
+PROBE true
+TAKE slots FIT budget

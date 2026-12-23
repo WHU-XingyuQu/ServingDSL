@@ -1,0 +1,9 @@
+source,iterations,seed,builds
+dispatch take slots;,1000,50217,10
+dispatch where need <= budget take slots;,1000,50217,10
+dispatch order by need asc take slots;,1000,50217,10
+evict order by last asc take victims;,1000,50217,0
+evict take victims;,1000,50217,0
+evict order by freq asc take victims;,1000,50217,0
+dispatch where ready == 1 and priority >= slots order by priority desc take 9;,1000,50217,10
+evict where last >= born and freq > victims order by last desc take 2;,1000,50217,10

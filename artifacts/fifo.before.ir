@@ -1,0 +1,5 @@
+SOURCE evict
+SCAN
+FILTER refs==0 & pin==0
+SORT born,id
+TAKE victims

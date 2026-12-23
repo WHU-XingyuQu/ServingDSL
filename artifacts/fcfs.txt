@@ -1,0 +1,3 @@
+[Token(kind='dispatch', text='dispatch', line=1, col=1), Token(kind='take', text='take', line=1, col=10), Token(kind='ID', text='slots', line=1, col=15), Token(kind=';', text=';', line=1, col=20), Token(kind='EOF', text='', line=2, col=1)]
+Query(verb=Token(kind='dispatch', text='dispatch', line=1, col=1), predicates=(), order=None, desc=False, limit=Token(kind='ID', text='slots', line=1, col=15))
+Logical(action='dispatch', tests=(Test(left='ready', op='==', right=1),), order='arrival', desc=False, limit='slots')

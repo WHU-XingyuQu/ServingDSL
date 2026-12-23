@@ -1,0 +1,7 @@
+program,events,calls,reused,full_stack_ops,optimized_stack_ops
+score = n + 0.5 * mean(g + 1000000 * a + 100000 * cand);,1000,4608,2714,72900,35003
+score = n;,1000,4608,4388,4608,220
+score = mean(1);,1000,4608,4364,10148,553
+score = mean(g);,1000,4608,3099,10148,3934
+score = mean(a);,1000,4608,4068,10148,1372
+score = mean(cand);,1000,4608,3954,10148,1421

@@ -1,0 +1,197 @@
+\section{中间表示设计}
+\subsection{从语法树生成有序选择计划}
+将选择产生式简记为 $S\to A\,W\,O\,U$，依次对应动作、可选过滤、可选排序和截取。动作的环境向右传递，各子句向上返回检查结果。表中 $\Vert$ 表示列表拼接，$O.f$ 和 $O.b$ 分别为排序字段与降序标志。
+\par\smallskip
+\begin{compact}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+产生式或成分 & 主要语义规则\\\midrule
+$A\to$ 动作 & $a\gets\mathrm{lexeme}$，选取 $\Gamma_a$\\
+$W\to\varepsilon$ & $W.p\gets[\,]$\\
+$W\to\mathrm{Where}$ & $W.p\gets[T_1]\Vert\ldots\Vert[T_j]$，逐项检查\\
+$O\to\varepsilon$ & $O.f\gets d_a,\quad O.b\gets\mathrm{false}$\\
+$O\to\mathrm{Order}$ & $O.f\gets\mathrm{field},\quad O.b\gets(\mathrm{dir}=\code{desc})$\\
+$U\to\mathrm{Take}$ & $U.n\gets$ 检查后的常量或名额名\\
+$S\to A\,W\,O\,U$ & $S.\mathrm{ir}\gets\mathrm{Logical}(a, B_a\Vert W.p,$\newline $\quad O.f, O.b, U.n)$\\
+\bottomrule
+\end{tabularx}
+\end{compact}
+\smallskip
+令 $B_a$ 为动作的保护条件列表，$d_a$ 为默认时间字段。对请求，二者分别是 \code{ready == 1} 与 \code{arrival}。对块，两个保护条件为 \code{refs == 0} 和 \code{pin == 0}，默认键为 \code{born}。
+
+记 $B_a(i)$ 与 $w(i,g)$ 分别为保护条件及用户条件的合取，空列表取真。$o$ 表示显式主键，缺省取 $d_a$。从选择语句综合出资格 $P$ 与完整排序键 $K$。
+\begin{align*}
+ P(i,g)&=B_a(i)\land w(i,g),\\
+ K(i)&=(s\cdot o(i),d_a(i),i).
+\end{align*}
+升序时 $s=1$，降序时 $s=-1$。编号 $i$ 由宿主提供。主键与默认时间相同时，文本 IR 省略重复项。下列两份全量计划直接取自编译器的导出文件。
+\para{请求选择 $D$}
+{\fontsize{9pt}{10.5pt}\selectfont\verbatiminput{artifacts/fit.before.ir}}
+\para{块回收 $E$}
+{\fontsize{9pt}{10.5pt}\selectfont\verbatiminput{artifacts/lru.before.ir}}
+$D$ 省略了排序子句，却仍有 \code{SORT}。$E$ 未写过滤子句，却仍有 \code{FILTER}。因此，即使写出 \code{evict where pin == 1 take victims;}，用户条件与保护条件合取后仍只能得到空序列。
+
+\subsection{有序前缀的执行语义}
+设 $R$ 为对象表，$g$ 为本轮参数。在同一快照上，选择结果为
+\begin{equation}
+ Q(R,g)=C_g\bigl(\mathrm{sort}_{K}
+ \{i\in \mathrm{dom}(R)\mid P(i,g)\}\bigr).
+ \label{eq:q}
+\end{equation}
+$C_g$ 最多取 $k$ 项。若 \code{take} 后为整数，$k$ 取该数与宿主名额的较小值，否则取宿主名额。回收动作直接截取前 $k$ 个候选。对请求序列 $i_1,\ldots,i_m$，截取满足下式的最长前缀。
+\begin{equation}
+ 0\leq\ell\leq\min(k,m),\quad
+ \sum_{j=1}^{\ell}\mathrm{need}(i_j)\leq g.\mathrm{budget}.
+ \label{eq:budget}
+\end{equation}
+代价非负，首次超出剩余预算时即可停止。\code{where} 始终读取本轮初始预算。\code{FIT} 读取依次扣减的余额。若把二者合成一个随余额变化的过滤条件，就可能越过本应阻塞的队首。
+
+\subsection{物理计划与表示选择}
+物理计划 \code{Plan} 将 $P$ 拆成可按行维护的 $L(i)$ 与查询时检查的 $H(i,g)$。$D$ 中的就绪条件属于 $L$，预算比较属于 $H$。$E$ 的保护条件均属于 $L$。这种划分让第 8 章的优化器能够分别处理状态写入和查询。
+\begin{table}[!htb]
+\caption{物理计划的执行语义}
+\label{tab:ops}
+\begin{compact}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+操作 & 作用\\\midrule
+\code{SCAN FILTER SORT} & 从当前行表重新求值并排序\\
+\code{WATCH INDEX KEY} & 监听资格与顺序的依赖字段，维护合格对象的有序键\\
+\code{PROBE} & 用本轮参数过滤索引中的候选项\\
+\code{STREAM} & 输入顺序成立时沿原队列读取\\
+\code{HEAP RESET} & 维护可回收块最小堆，满足覆盖条件时重置\\
+\code{TAKE FIT} & 限定数量，调度时再限制累计代价\\
+\bottomrule
+\end{tabularx}
+\end{compact}
+\end{table}
+
+聚合模块用栈式 IR 计算单组数值。以表达式 $e_0$ 对应的程序 \code{score = n + 0.5 * mean(g);} 为例，后序遍历 AST 得到
+\begin{listing}
+LOAD n   CONST 0.5   MEAN { LOAD g }
+MUL      ADD
+\end{listing}
+其中 \code{MEAN} 对各文档执行子程序，空集返回零。第~\ref{sec:aggir} 节以整个栈程序为一次求值的单位，决定哪些组需要再次执行它。
+
+\section{执行与代码生成}
+\subsection{状态更新和决策查询}
+单写者依次调用 \code{update} 与 \code{pick}。前者按编号写入完整新行或删除标记。后者读取本轮参数，返回有序编号，保留原对象及引用状态。先在相同对象表上改变查询参数，可以单独验证语言的语义。
+
+\subsection{从源程序到请求批次}
+沿用第 2 章的三个就绪请求及两个名额。请求 2、3 同时到达，按编号确定次序。设 $D_0$ 省去 $D$ 的过滤子句，$D_{<}$ 将 \code{<=} 改为 \code{<}，$D_n$ 在 $D$ 的 \code{take} 前加入 \code{order by need asc}。表~\ref{tab:walk} 由这四条程序的执行输出生成。
+\begin{table}[!htb]
+\caption{同一请求表上改变策略子句。$\langle\,\rangle$ 表示空序列}
+\label{tab:walk}
+\begin{compact}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+预算 & $D_0$ & $D$ & $D_{<}$ & $D_n$\\\midrule
+\tabrows{language/results.tex}
+\bottomrule
+\end{tabular*}
+\end{compact}
+\end{table}
+
+预算为 5 时，$D$ 接纳恰好用尽预算的请求 1。$D_{<}$ 排除请求 1，选择 2、3。预算为 6 时，$D$ 选中请求 1 后剩余 1 个单位。请求 2 需要 2 个单位，前缀到此结束，即使请求 3 能放下也不再补位。预算为 3 时，$D$ 和 $D_n$ 的入选集合相同，顺序相反。仅检查集合会遗漏排序错误。
+
+\subsection{回收代码生成与提交顺序}
+$E$ 的回收资格在块写入时即可决定。后端从检查过的字段和比较符生成如下更新片段，完整函数见附录。
+\begin{listing}
+if r['refs'] == 0 and r['pin'] == 0:
+    key = (r['last'], r['born'], i)
+\end{listing}
+编译时已知字段和键次序，运行时只需维护最小堆和有效键表。作为对照，若在 $E$ 中加入 \code{where freq <= victims}，本轮回收名额就参与资格判断。这时需要保留行表，在查询时比较。
+
+设缓存池已满，块 3、4 均可回收，最近访问时刻分别为 9、5，频次分别为 1、3。若回收一块，$E$ 返回 4，加入上述频次条件后只剩块 3 合格。再看原程序 $E$。新批次若命中块 4 并缺少一个块，宿主先为块 4 增加引用，才调用 $E$，此时返回 3。一般地，已有 $b$ 个驻留块、新增不同缺失块 $m$ 个、容量为 $C$ 时，回收缺口为 $\max(0,b+m-C)$。宿主核对数量和保护条件后删除受害块，再安装缺失块。模拟中有足够候选。若返回数量不足，宿主须推迟分配或缩小批次。
+\section{基于状态依赖的编译优化}
+\subsection{谓词拆分与增量维护}
+设 $\mathrm{read}(p)$ 为比较式 $p$ 的字段集合，$G$ 为本轮参数集合。编译器将不读 $G$ 的合取项归入 $L$，其余项归入 $H$。维护索引需要监听的字段为
+\begin{equation}
+ W=\mathrm{read}(L)\cup\mathrm{read}(K).
+ \label{eq:watch}
+\end{equation}
+通用索引逐行更新时，若现存行在 $W$ 上的投影不变，只写回行表。否则重判资格，按需替换键。插入和删除单独处理。专用堆不保存整行，每条写入的新行均重判资格。两者都在截取前完成所需的过滤。
+
+\subsection{依据顺序与状态选择执行方式}
+\para{已有顺序}按到达时间升序时，检查新键是否严格接在队尾之后，已有行的到达时间是否不变。删除保持相对顺序。一旦检查失败，在本轮查询前按当前行表建立通用索引，之后一直维护该索引。
+
+\para{一般顺序}其他请求排序在队长峰值不超过 8 时按需扫描，首次超过 8 时建立有序表。表中用二分查找位置，插入和删除仍可能移动线性数量的元素。一次写入条数超过 16 且超过旧表规模一半时，直接重建。阈值是实现中的经验参数。
+
+\para{块内顺序}局部回收计划将新键压入最小堆。更新或删除使旧键失效，读取时只承认有效键表所指的元组对象。查询多项时临时弹出有效键，查询后放回。堆长超过有效键数的两倍加 32 时按有效键重建。另对至少 32 行的写入检查覆盖关系。若写入包含所有当前有效编号，清空旧堆后直接处理新行。
+
+\subsection{优化前后的 IR}
+第 6 章给出了 $D$ 和 $E$ 优化前的全量计划。以下是同一编译器的优化输出。$E$ 将原来每次执行的 \code{FILTER} 和 \code{SORT} 转为写入时维护的堆。
+\para{块回收 $E$}
+{\fontsize{9pt}{10.5pt}\selectfont\verbatiminput{artifacts/lru.after.ir}}
+$D$ 可以沿到达序读取。下列 \code{WATCH} 和索引操作用于输入失序后的回退路径。
+\para{请求选择 $D$}
+{\fontsize{9pt}{10.5pt}\selectfont\verbatiminput{artifacts/fit.after.ir}}
+
+\subsection{选择计划的等价性与工作量}
+\para{命题}给定相同初态、完整的写入序列及同一轮参数，优化计划在每次查询时都返回式~\eqref{eq:q} 的有序编号序列。
+
+\para{证明}空表时索引为空。假设上一轮每个满足 $L$ 的对象恰有一个有效键。未写入或在 $W$ 上未变的行保持资格与键值。其他行用完整新值更新，因此归纳不变量成立。覆盖重置时，全部旧有效键都由新行重新决定。其余情况下，堆中的旧键通过对象身份检查被排除。顺序遍历只在输入已经按完整键排列时启用，回退按同一键重建。$H$ 为逐行纯比较，在固定 $g$ 下从有序序列中删除不满足 $H$ 的项，不改变其余项的相对次序。双方因而对同一序列执行相同的 $C_g$，命题得证。
+
+每轮全量路径最坏需对 $N$ 行做 $O(N\log N)$ 的排序。堆路径在 $u$ 次更新、提取 $k$ 项并清理 $z$ 个旧键时，除重建与重置外需 $O((u+k+z)\log(N+2))$ 时间。顺序遍历的成本取决于实际访问的前缀长度。
+
+\subsection{从聚合表达式推导状态依赖}\label{sec:aggdep}
+选择语句中的局部谓词只读取一行。聚合语句可能在多个请求组中读取同一文档。一次请求完成会改变该文档的活跃引用数，其他组即使没有增删请求，聚合值也可能随之改变。
+
+\para{静态属性}记 $F(e)$ 为表达式 $e$ 读取的字段集合，$m(e)$ 表示是否遍历文档。二者是由子树向根传递的综合属性。记 $\mathcal A(e)=(F(e),m(e))$，以 $\sqcup$ 表示集合取并、布尔值取或。常量 $c$、名字 $x$ 和二元运算 $\circ\in\{+,\,\times\}$ 满足
+\begin{align*}
+ \mathcal A(c)&=(\varnothing,0),\\
+ \mathcal A(x)&=(\{x\},0),\\
+ \mathcal A(u\circ v)&=\mathcal A(u)\sqcup\mathcal A(v),\\
+ \mathcal A(\mathrm{mean}(u))&=(F(u),1).
+\end{align*}
+实现先生成栈式 IR，再由 \code{PlanRule.from\_ir} 收集各级 \code{LOAD} 的名字，并检查是否存在 \code{MEAN}。由于禁止嵌套聚合，所有 \code{MEAN} 都出现在最外层指令序列中。对第 6 章的 $e_0$，外层读取 \code{n}，子程序读取 \code{g}，故 $F(e_0)=\{\code{n},\code{g}\}$，$m(e_0)=1$。
+
+\para{组内投影}对组 $b$，记 $n_b$ 为组大小，$D_b$ 为有序文档列表，$C_b$ 为本轮候选请求编号序列。编译器按下表选取元组 $(n_b,D_b,C_b)$ 中参与相等性比较的分量，构成局部键 $K_e(b)$。
+\par\smallskip
+\begin{compact}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+保留条件 & 分量 & 依据\\\midrule
+$\code{n}\in F(e)$ & $n_b$ & 组大小直接参与算术运算\\
+$m(e)=1$ & $D_b$ & 文档决定遍历范围及顺序\\
+$\code{cand}\in F(e)$ & $C_b$ & 候选请求决定每篇文档的候选引用数\\
+\bottomrule
+\end{tabularx}
+\end{compact}
+\smallskip
+请求编号到文档集合的映射在请求存续期间固定。因而 $C_b$ 相同时，各文档的 \code{cand} 也相同。$e_0$ 的局部键仅为 $(n_b,D_b)$。
+
+\para{共享依赖}设 $S_e=F(e)\cap\{\code{g},\code{a}\}$，分别对应文档的未完成和活跃请求计数。令 $\Delta_t$ 为本次事件在 $S_e$ 上发生变化的文档集合。运行时用上一轮的反向索引 $I_{t-1}(d)$ 查找引用文档 $d$ 的组，得到失效集合
+\begin{equation}
+ U_t=\bigcup_{d\in\Delta_t} I_{t-1}(d).
+ \label{eq:dirty}
+\end{equation}
+对 $e_0$，只改变活跃计数 \code{a} 不会使结果失效。若组新引入一篇文档，即使旧索引中尚无该依赖，局部键中的 $D_b$ 也会改变。
+
+\subsection{事件级增量 IR 与等价性}\label{sec:aggir}
+栈式 IR 描述一个组如何求值。事件级 IR 描述本轮哪些组需要求值。设 $M_{t-1}$ 保存上一轮各组的局部键及结果。组 $b$ 可复用的充分条件为
+\begin{equation}
+\begin{aligned}
+ b&\in\mathrm{dom}(M_{t-1})\setminus U_t,\\
+ K_e^t(b)&=M_{t-1}[b].\mathrm{key}.
+\end{aligned}
+\label{eq:reuse}
+\end{equation}
+编译器生成依赖规则，运行时依据式~\eqref{eq:reuse} 将合格组的 \code{EVAL} 改写为 \code{REUSE}。设 $X,Y$ 分别只含文档 $x,y$，两组的局部键均未改变。若只有 $x$ 的共享计数改变且涉及 \code{g}，则 $U_t=\{X\}$。以下为同一事件的两份计划。
+\par\smallskip
+\noindent\hspace{.07\linewidth}\begin{minipage}[t]{.43\linewidth}
+\raggedright\setlength{\topsep}{1pt}\kw{全量计划}\par
+{\fontsize{9pt}{10.5pt}\selectfont\verbatiminput{artifacts/before.ir}}
+\end{minipage}\hfill
+\begin{minipage}[t]{.43\linewidth}
+\raggedright\setlength{\topsep}{1pt}\kw{增量计划}\par
+{\fontsize{9pt}{10.5pt}\selectfont\verbatiminput{artifacts/after.ir}}
+\end{minipage}\par\smallskip
+两条路径都执行 \code{SORT}。CPU 参考执行器按值降序排列，同值按组名升序。即使 $Y$ 的值不变，$X$ 的新值仍可能改变两组次序。
+
+\para{正确性}初始缓存为空，所有组执行全量求值。假设上轮缓存正确。对本轮满足式~\eqref{eq:reuse} 的组，局部键相等保证所需的组大小、遍历域和候选计数不变。由式~\eqref{eq:dirty}，该组读取的共享计数也未变。固定表达式及常量后，每条 \code{LOAD} 取得相同值，\code{MEAN} 以相同顺序执行相同次数。按指令序列归纳，栈顶结果与重新求值相同。其余组执行原程序，故以相同规则处理并列项时，排序结果也相同。事件结束后提交新缓存和索引，归纳条件成立。
+
+\subsection{在线调度中的实现}\label{sec:onlineimpl}
+在线调度器对固定表达式手工实现式~\eqref{eq:reuse}。请求进入、派发或完成时，监听器比较文档计数，沿反向索引标记失效组。重建队列时，调度器按当前容量和分块进度确定候选序列，核对局部键。\code{REUSE} 对应读取缓存值，\code{EVAL} 对应调用原函数并写回新值。临时组直接求值，删除组时清除缓存与索引项。
+
+在线路径保留宿主的排序、组批和回收流程。CPU 回放检验编译计划，在线实验测量聚合复用对调度及推理的影响。

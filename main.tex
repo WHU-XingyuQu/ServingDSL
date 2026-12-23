@@ -1,0 +1,16 @@
+% !TEX program = xelatex
+\documentclass[UTF8,zihao=5,a4paper,twocolumn]{ctexart}
+\usepackage{servingpaper}
+\newcommand{\PaperTitle}{编译原理、方法和技术在高并发大语言模型推理服务领域的应用}
+\newcommand{\PaperSub}{以请求调度与 KV 缓存回收的策略语言设计为例}
+\hypersetup{pdftitle={\PaperTitle},pdfauthor={曲星宇},pdfsubject={\PaperSub},pdfkeywords={编译原理,领域特定语言,增量维护,请求调度,KV 缓存}}
+\makeatletter\newcommand{\tabrows}[1]{\@@input #1 }\makeatother
+\begin{document}
+\input{sections/abstract}
+\input{sections/problem}
+\input{sections/frontend}
+\input{sections/execution}
+\input{sections/evaluation}
+\input{sections/reflection}
+\input{sections/credits}
+\end{document}

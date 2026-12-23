@@ -1,0 +1,7 @@
+a,b,arms,different_responses,different_first_tokens,different_tokens,order_identical
+anchor/0,anchor/1,AI,45,8,716,False
+anchor/0,anchorCheck/0,AA,47,8,700,False
+anchor/0,anchorCheck/1,AV,42,2,604,False
+anchor/1,anchorCheck/0,IA,6,0,42,True
+anchor/1,anchorCheck/1,IV,34,6,531,False
+anchorCheck/0,anchorCheck/1,AV,37,6,525,False

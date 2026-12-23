@@ -1,0 +1,17 @@
+\begin{tikzpicture}[x=1mm,y=1mm,>=Stealth,font=\figfont,
+ input/.style={draw=trace,fill=trace!5,minimum width=34mm,minimum height=6.8mm,inner sep=1pt,rounded corners=1pt},
+ physical/.style={draw=trace,fill=trace!5,minimum width=21mm,minimum height=6.8mm,inner sep=1pt,rounded corners=1pt}]
+\node[input] (r) at (-19,0) {请求选择 \code{dispatch}};
+\node[input] (v) at (19,0) {块回收 \code{evict}};
+\node[draw=black!60,minimum height=7mm,minimum width=72mm,inner sep=1pt] (q) at (0,-13) {有序选择 IR\quad 资格谓词、稳定键、前缀约束};
+\draw[->] (r.south) -- (r.south|-q.north);
+\draw[->] (v.south) -- (v.south|-q.north);
+\node[physical] (a) at (-25,-31) {顺序遍历};
+\node[physical] (b) at (0,-31) {通用索引};
+\node[physical] (c) at (25,-31) {堆维护代码};
+\foreach \dest/\lab in {a/已有顺序,b/一般排序,c/块内依赖}{
+\draw[->] (\dest.north|-q.south) -- node[midway,fill=white,inner sep=1.3pt]{\lab} (\dest.north);
+}
+\draw[->,delta,dashed] (a.south)--++(0,-4) -| (b.south);
+\node[text=delta,anchor=north] at (-12.5,-39) {顺序失效时回退};
+\end{tikzpicture}

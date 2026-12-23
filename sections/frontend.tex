@@ -1,0 +1,149 @@
+\section{词法分析}
+\subsection{记号类别与属性}
+扫描器按需向语法分析器提供单词符号\cite{course}。每个记号含类别、词素、起始行和列。程序 $D$ 的记号流如下，保留字和分号用词素表示，标识符及比较符另示其属性。
+\begin{listing}
+dispatch  where  ID(need)  CMP(<=)
+ID(budget)  take  ID(slots)  ;  EOF
+\end{listing}
+在 \code{fit.dsl} 中，三个 ID 分别从第 1 行的第 16、24 和 36 列开始。扫描器保留名字。语义分析再将它们分别绑定到请求代价、本轮预算和名额。
+\begin{table}[!htb]
+\caption{记号类别及识别规则。INT 用于选择，NUM 用于聚合}
+\label{tab:tokens}
+\begin{compact}
+\setlength{\tabcolsep}{2pt}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+类别 & 例子 & 识别规则\\\midrule
+入口 & \code{evict} & \code{dispatch}、\code{evict}、\code{score}\\
+子句 & \code{where} & \code{where and order by asc desc take}\\
+聚合 & \code{mean} & 在聚合模块中查关键字表\\
+ID & \code{last} & \code{[A-Za-z\_][A-Za-z\_0-9]*}\\
+INT & \code{12} & \code{[0-9]+}\\
+NUM & \code{0.5} & \code{[0-9]+(\textbackslash.[0-9]+)?}\\
+CMP & \code{<=} & \code{== != <= >= < >}\\
+运算符 & \code{+} & 聚合模块的 \code{= + *}\\
+界符 & \code{;} & 分号及聚合模块的左右括号\\
+空白 & 空格 & 空格、TAB、CR、LF 连续跳过\\
+EOF & 输入结束 & 扫描结束时生成一次\\
+\bottomrule
+\end{tabularx}
+\end{compact}
+\end{table}
+
+\subsection{正则表达式与有限自动机}
+首词素决定扫描规则。标识符以字母或下划线进入接受态，后续字母、数字及下划线自环。\Fig{fig:dfa} 对应正则式 \code{==|!=|<=|>=|[<>]}。$D$ 的第 21 列读入 \code{<} 到达 $q_1$，再读 \code{=} 到达 $q_3$，识别出 \code{<=}。
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,>=Stealth,font=\figfont,
+ st/.style={circle,draw,minimum size=6mm,inner sep=0pt},
+ acc/.style={st,double,double distance=1.15pt,draw=trace}]
+\node[st] (q0) at (0,0) {$q_0$};
+\node[acc] (q1) at (23,7) {$q_1$};
+\node[st] (q2) at (23,-7) {$q_2$};
+\node[acc] (q3) at (48,0) {$q_3$};
+\draw[->](-8,0)--(q0);
+\draw[->](q0)--node[above,sloped]{\code{<} 或 \code{>}}(q1);
+\draw[->](q0)--node[below,sloped]{\code{!} 或 \code{=}}(q2);
+\draw[->](q1)--node[above]{\code{=}}(q3);
+\draw[->](q2)--node[below]{\code{=}}(q3);
+\end{tikzpicture}
+\caption{选择语句比较符的 DFA。双圈表示接受态。}
+\label{fig:dfa}
+\end{figure}
+
+\subsection{最长匹配与策略边界}
+实现先试双字符比较符。若只保留 \code{CMP} 类别而丢弃词素，语法树将无法区分 $D$ 与将其 \code{<=} 改成 \code{<} 的程序 $D_{<}$。预算恰等于队首代价时，这一差异会改变入选请求，见第 7 章。
+
+\code{dispatchx} 按最长标识符识别后才查关键字表。选择语句中的单个等号停在非接受态 $q_2$，报 E01。聚合模块允许赋值符，小数点后至少有一位数字。行列从 1 起算，LF 换行，其余字符各计一列。非空白记号上限为 512，末尾另附 EOF。
+
+\section{语法分析}
+\subsection{产生式选择与预测分析}
+第 2 章给出上下文无关文法。选择入口的 FIRST 集为 $\{\code{dispatch},\code{evict}\}$，聚合入口为 $\{\code{score}\}$。将两个可选子句展开为 $W\to\mathrm{Where}\mid\varepsilon$ 和 $O\to\mathrm{Order}\mid\varepsilon$，得到预测规则\cite{dragon}。
+\par\smallskip
+\begin{compact}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+非终结符 & 读入非空分支 & 取 $\varepsilon$ 的向前看符号\\\midrule
+$W$ & \code{where} & \code{order}、\code{take}\\
+$O$ & \code{order} & \code{take}\\
+\bottomrule
+\end{tabular*}
+\end{compact}
+\smallskip
+各行的两个集合不交。解析 $D$ 时先匹配 \code{where} 和一个比较，随后看到 \code{take}，结束比较串并令 $O\Rightarrow\varepsilon$。解析 $E$ 时先看到 \code{order}，因而令 $W\Rightarrow\varepsilon$，再读取 \code{by last asc}。这两次不同的空推导分别留下缺省排序和空谓词列表。
+
+\subsection{左递归与左公因子}
+将比较串 $P\to P\ \code{and}\ T\mid T$ 改写为 $P\to T\{\code{and}\ T\}$，其中 $T$ 表示 \code{Test}。递归下降程序先读首项，再循环追加。排序的两个方向共用前缀 \code{order by ID}，提取前缀后只需一个记号区分方向。聚合表达式分别在加法和乘法层左折叠，乘法优先。上述选择均可由一个向前看记号完成。
+
+\subsection{抽象语法树的构造}
+\code{Query} 保留动作记号、比较三元组列表、排序字段、降序标志和名额。$D$ 的排序字段为 \code{None}，$E$ 的比较列表为空。\Fig{fig:ast} 中的 \code{arrival} 由动作推导。聚合模块用 \code{Node} 保留运算符和有序子树，括号嵌套深度含 \code{mean} 的括号，超过 64 层报 E07。
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\figfont,>=Stealth,
+ n/.style={draw=trace,rounded corners=1pt,inner sep=2pt,fill=trace!4}]
+\node[n] (r) at (0,0) {\code{Query}};
+\node[n] (v) at (-30,-12) {\code{dispatch}};
+\node[n] (p) at (-7,-12) {\code{<=}};
+\node[n] (o) at (12,-12) {缺省序};
+\node[n] (k) at (30,-12) {\code{slots}};
+\foreach \a in {v,p,o,k} {\draw[->] (r)--(\a);}
+\node[n] (x) at (-19,-24) {\code{need}};
+\node[n] (y) at (2,-24) {\code{budget}};
+\draw[->](p)--(x);\draw[->](p)--(y);
+\node[delta] at (-19,-30) {请求字段};
+\node[delta] at (2,-30) {本轮参数};
+\node[delta] at (24,-24) {\code{arrival}};
+\draw[->,delta,dashed](o)--(24,-21);
+\end{tikzpicture}
+\caption{程序 $D$ 的 AST 示意。下方为分析后得到的绑定。}
+\label{fig:ast}
+\end{figure}
+
+\section{语义分析与符号表}
+\subsection{动作决定的作用域}
+动作 $a$ 选择行字段表 $R_a$ 和本轮参数表 $G_a$，共同构成环境 $\Gamma_a$。类型决定能否比较，所属表决定读取时机（\Tab{tab:symbol}）。
+\begin{table}[!htb]
+\caption{预定义符号及作用域。选择语句区分四种类型}
+\label{tab:symbol}
+\begin{compact}
+\setlength{\tabcolsep}{2.3pt}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+作用域 & 名字 & 类型及含义\\\midrule
+请求行 & \code{ready, arrival} & 就绪标志、到达时间\\
+请求行 & \code{need, priority} & 预填充代价、优先级计数\\
+调度参数 & \code{budget, slots} & 预算代价、名额计数\\
+块行 & \code{refs, pin} & 引用计数、固定标志\\
+块行 & \code{born, last, freq} & 创建、访问时间及访问计数\\
+回收参数 & \code{victims} & 待回收块数\\
+组 & \code{n} & 等待请求数\\
+文档 & \code{g, a, cand} & 未完成、活跃及候选引用数\\
+\bottomrule
+\end{tabularx}
+\end{compact}
+\end{table}
+\par 排序键与比较左端只查 $R_a$。右端名字可查 $R_a\cup G_a$，两端类型须一致。整数最多十位且不超过 $2^{31}-1$，标志仅接受 0 或 1。\code{take} 接受非负整数或当前动作的名额名。聚合模块中，文档字段仅在 \code{mean} 内可见，禁止嵌套聚合。\code{NUM} 转为浮点数时须得到有限值，否则报 E06。
+
+\subsection{语法制导的类型检查与属性计算}
+以 $T\to x\ \mathrm{CMP}\ y$ 为例，动作向比较节点传递继承属性 $T.\mathrm{env}=\Gamma_a$。当 $y$ 为名字时，从词素出发可写出下面的语义规则\cite{course}。
+\begin{align*}
+ \tau_x&=R_a[x.\mathrm{lexeme}],\\
+ \tau_y&=(R_a\cup G_a)[y.\mathrm{lexeme}],\\
+ T.\mathrm{ok}&=(\tau_x=\tau_y),\\
+ T.\mathrm{late}&=(y.\mathrm{lexeme}\in G_a).
+\end{align*}
+查表失败即报错。等式成立时，比较节点向上返回检查后的操作数和运算符。$T.\mathrm{late}$ 概括后续计划生成时的判定，右端为常量时取假。程序通过 \code{analyze} 和 \code{schedule} 两次处理完成这些计算。
+
+在 $D$ 中，\code{need} 与 \code{budget} 均为代价，后者属于 $G_a$，故比较合法且需在查询时执行。在 $E$ 中，\code{victims} 只决定截取数量，改变它无需重算块的回收资格。
+
+\subsection{错误的分阶段定位}
+下列输入分别缺少排序方向、误用块字段、混淆代价和计数。每次报告首个错误记号的起点。
+\begin{listing}
+dispatch order by need take 2;
+1:24 E02 expected asc or desc
+dispatch where refs == 0 take 1;
+1:16 E03 out of scope refs
+dispatch where need <= slots take 1;
+1:24 E08 expected cost
+\end{listing}
+最后一例与 $D$ 具有相同的记号类别序列。只有绑定 \code{slots} 的计数类型后，才能拒绝这条语句。

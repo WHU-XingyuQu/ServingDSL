@@ -1,0 +1,82 @@
+\clearpage
+\section{分工说明与参考文献}
+\subsection{个人分工与工具使用}
+曲星宇，个人项目，承担选题、设计、实现、实验分析及报告撰写，组内贡献比例 100\%。
+
+使用 OpenAI Codex 辅助设计语言、生成和修改编译器及测试代码、运行实验、整理数据和撰写报告。扫描器使用 Python 正则表达式，解析器为递归下降实现，未使用 ANTLR 或 Flex/Bison。堆后端输出 Python 维护函数，由宿主编译为可调用代码。参考实现、自测和差分实验均为项目内验证。
+
+在线部分沿用原服务引擎，改动涉及复用、计时和复算。模型与任务分别见文献~\cite{qwen,tau}。字段判断后缀由实验构造。CPU 事件来自匿名到达表和第 9 章给出的资源模型。
+
+\subsection{参考文献}
+\begingroup
+\makeatletter
+\renewcommand{\section}{\@ifstar{\@gobble}{\@gobble}}
+\makeatother
+\fontsize{9.5pt}{10.8pt}\selectfont
+\begin{thebibliography}{12}
+\setlength{\itemsep}{1.5pt plus .2pt}
+\setlength{\parskip}{0pt}
+\raggedright
+\bibitem{orca} YU G I, JEONG J S, KIM G W, et al. \href{https://www.usenix.org/conference/osdi22/presentation/yu}{Orca: A distributed serving system for transformer-based generative models}[C]//Proc. of OSDI. USENIX Association, 2022. 521--538.
+\bibitem{paged} KWON W, LI Z, ZHUANG S, et al. \href{https://arxiv.org/abs/2309.06180}{Efficient memory management for large language model serving with PagedAttention}[C]//Proc. of SOSP. ACM, 2023.
+\bibitem{sglang} ZHENG L, YIN L, XIE Z, et al. \href{https://proceedings.neurips.cc/paper_files/paper/2024/hash/724be4472168f31ba1c9ac630f15dec8-Abstract-Conference.html}{SGLang: Efficient execution of structured language model programs}[C]//Advances in Neural Information Processing Systems. 2024, 37.
+\bibitem{prefix} VLLM PROJECT. \href{https://docs.vllm.ai/en/stable/design/prefix_caching/}{Automatic prefix caching. Design and implementation}[EB/OL]. vLLM documentation.
+\bibitem{dcm} SURESH L, LOFF J, KALIM F, et al. \href{https://www.usenix.org/conference/osdi20/presentation/suresh}{Building scalable and flexible cluster managers using declarative programming}[C]//Proc. of OSDI. USENIX Association, 2020. 827--844.
+\bibitem{dbsp} BUDIU M, CHAJED T, MCSHERRY F, et al. \href{https://doi.org/10.14778/3587136.3587137}{DBSP: Automatic incremental view maintenance for rich query languages}[J]. PVLDB, 2023, 16(7). 1601--1614.
+\bibitem{dragon} AHO A V, LAM M S, SETHI R, et al. Compilers: Principles, Techniques, and Tools[M]. 2nd ed. Addison-Wesley, 2007.
+\bibitem{acar} ACAR U A, BLELLOCH G E, HARPER R. \href{https://www.cs.cmu.edu/~blelloch/papers/popl02.pdf}{Adaptive functional programming}[C]//Proc. of POPL. ACM, 2002.
+\bibitem{qwen} QWEN TEAM. \href{https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507}{Qwen3-4B-Instruct-2507}[CP/OL]. Hugging Face, 2025.
+\bibitem{tau} YAO S, SHINN N, RAZAVI P, et al. \href{https://arxiv.org/abs/2406.12045}{$\tau$-bench: A benchmark for tool-agent-user interaction in real-world domains}[EB/OL]. arXiv:2406.12045, 2024.
+\bibitem{course} 伍春香. 编译原理[Z]. 武汉大学计算机学院课程课件，第 3 章（2）词法分析程序实现，第 5 章（1--2）语义分析和语法制导翻译、中间代码生成.
+\bibitem{qu2026} QU X, LIN T, LI Y, et al. \href{https://arxiv.org/abs/2605.08581}{HAServe: Horizon-Aware Scheduling and Memory Co-Design for Efficient LLM Serving}[EB/OL]. arXiv:2605.08581, 2026.
+\end{thebibliography}
+\endgroup
+
+\makeatletter\if@firstcolumn\newpage\fi\makeatother
+\section*{附录\quad 核心代码与复现入口}
+\phantomsection\pdfbookmark[1]{附录 核心代码与复现入口}{appendix}
+\para{编译器输出}以下为 \code{lru.dsl} 生成的完整更新函数，直接读取源码包中的文件。\code{push} 和 \code{heapify} 来自 Python 标准库。当前键表仅记录具有回收资格的块。
+{\fontsize{7.8pt}{9.6pt}\selectfont\verbatiminput{artifacts/lru.generated.py}}
+
+\para{复现命令}解压后，在根目录用 CPython 3.10 重放推导、示例和测试。下列命令保留原始计时。
+\begin{listing}
+python -B language/walk.py
+python -B language/derivation.py
+python -B language/block_flow.py
+python -B language/predicate_counts.py
+python -B check/run.py --check
+python -B check/selection_tests.py
+python -B check/replay.py
+python -B check/paper_tables.py
+python -B check/density.py
+python -B check/study.py
+python -B check/counterexamples.py
+python -B verify.py
+\end{listing}
+
+\begin{table}[!htb]
+\caption{随附源码包的复现材料}
+\begin{compact}
+\setlength{\tabcolsep}{2pt}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+文件或目录 & 内容\\\midrule
+\code{language/trace.json} & 词素、语法树、计划及逐次输出\\
+\code{policies/} & 六条无评分策略\\
+\code{check/} & 编译器、执行器及在线策略\\
+\code{data/arrivals.csv} & 到达时间与匿名前缀元数据\\
+\code{artifacts/*.ir} & 优化前后的计划\\
+\code{artifacts/selection.csv} & 选择语句全文及预期、实测\\
+\code{artifacts/cases.csv} & 完整聚合用例\\
+\code{artifacts/events.csv} & 原始求值和探测计数\\
+\code{artifacts/timings.csv} & 单轮原始 CPU 计时\\
+\code{artifacts/density.csv} & 覆盖重置与堆顶检查次数\\
+\code{data/runs.csv} & 在线实测汇总\\
+\bottomrule
+\end{tabularx}
+\end{compact}
+\end{table}
+
+\noindent\href{https://github.com/WHU-XingyuQu/ServingDSL}{\color{trace}项目仓库}\hfill\href{https://github.com/WHU-XingyuQu/ServingDSL/blob/v1.0.0/docs/core.md}{\color{trace}核心代码}\hfill\href{https://github.com/WHU-XingyuQu/ServingDSL/blob/v1.0.0/docs/tests.md}{\color{trace}完整测试用例}\hfill\href{https://github.com/WHU-XingyuQu/ServingDSL/releases/tag/v1.0.0}{\color{trace}演示视频}
+
+\noindent L40 复测另需服务引擎、权重及完整请求轨迹。

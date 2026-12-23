@@ -1,0 +1,8 @@
+tmp/
+*.pdf
+*.aux
+*.out
+*.log
+*.zip
+__pycache__/
+*.synctex.gz

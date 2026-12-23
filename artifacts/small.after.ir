@@ -1,0 +1,7 @@
+SOURCE dispatch
+SCAN IF PEAK<=8 ELSE INDEX
+WATCH arrival,need,ready
+INDEX ready==1
+KEY need,arrival,id
+PROBE true
+TAKE slots FIT budget

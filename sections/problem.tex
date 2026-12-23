@@ -1,0 +1,53 @@
+\section{应用领域及存在的问题}
+\subsection{高并发下的控制平面压力}
+大语言模型推理服务按迭代组织批次\cite{orca}。GPU 执行模型前向计算，CPU 控制平面负责准备下一批。调度器（scheduler）从等待队列选择请求，KV-Cache Manager 保护命中的前缀块\cite{paged,sglang}，在空间不足时回收未受保护的块\cite{prefix}。
+
+请求到达和完成会反复触发调度。当到达率持续超过服务能力时，队列积压使每次全量重建都要处理更多候选。回放同一组 256 个请求时（第~\ref{sec:sweep} 节），目标到达率从每秒 7 个增至 35 个，重建次数从 408 次降至 319 次，单次平均耗时却从 20.4 增至 574.6 微秒。若 GPU 完成本轮前向计算时 CPU 仍在重建队列，下一批就必须等待调度结果。
+
+\subsection{从决策规则到编译问题}
+相邻决策常有可复用的结果。按到达顺序调度时，队尾追加不改变已有次序。按最近访问时间回收时，引用计数变化可能只影响一个块的回收资格。
+
+声明式调度可从策略规范生成决策程序\cite{dcm}，增量视图维护可按输入变化更新查询结果\cite{dbsp}。本文将两者结合，用策略语言分别描述资格、顺序和数量约束。编译器据此推导一次写入会影响哪些判断和排序键，生成返回有序编号序列的执行计划（\Fig{fig:compiler}）。
+\begin{figure}[!htb]
+\centering
+\input{figures/compiler}
+\caption{请求选择与块回收共用的中间表示及主要执行路径}
+\label{fig:compiler}
+\end{figure}
+
+\subsection{研究问题}
+\para{问题一}如何用一套语法描述请求选择与块回收，同时表达两者不同的资源约束？
+\para{问题二}如何从语句推导状态依赖，在连续决策间复用计算并保持输出顺序？
+\para{问题三}增量维护何时快于全量求值？缩短控制平面耗时能否让下一批计算更早开始？
+
+\section{源语言与输入设计}
+\subsection{两类动作的共同结构}
+下面的独立程序 $D$ 选择就绪请求，$E$ 按最近最少使用（LRU）顺序选择缓存块。
+\begin{listing}
+dispatch where need <= budget take slots;
+evict order by last asc take victims;
+\end{listing}
+\code{dispatch} 和 \code{evict} 确定对象和保护条件。用 \code{where} 增加限制，用 \code{order by} 指定主键，用 \code{take} 声明数量上限。每个文件只做一次选择，分配、释放和更新引用由宿主完成。
+
+\subsection{文法产生式}
+以下采用 EBNF。小写单词为相应模块的关键字，方括号表示可选项，花括号表示重复。
+\begin{listing}
+Program = Select | Score ;
+Select  = Action [Where] [Order] Take ";" EOF ;
+Action  = dispatch | evict ;  Take = take Value ;
+Where   = where Test { and Test } ;
+Test    = ID CMP Value ;  Value = ID | INT ;
+Order   = order by ID (asc | desc) ;
+Score   = score "=" X ";" EOF ;
+X       = Y { "+" Y } ;   Y = F { "*" F } ;
+F       = NUM | ID | "(" X ")" | mean "(" X ")" ;
+\end{listing}
+
+\subsection{子句语义与设计取舍}
+\para{为何分开过滤和截取}设三个就绪请求按到达顺序各需 $(5,2,1)$ 个预算单位，名额为 2。若初始预算为 3，直接执行 \code{dispatch take slots;} 会在队首停止。$D$ 先排除单项代价超过 3 的请求，因而可以选取后两项。过滤针对单个请求，截取要检查多项代价之和。
+
+\para{为何允许省略排序}省略时沿用请求到达时间或块创建时间的升序。显式主键相同时，仍按默认时间、编号升序决定先后。这样即使只取一个对象，并列项也有确定结果。
+
+\para{为何分离选择与聚合}选择语句返回有序编号，比较式以 \code{and} 连接，便于逐项判断求值时机。独立的 \code{Score} 语句为一个请求组返回标量。\code{mean} 在该组的有序文档列表上取算术平均，空列表取零。宿主可据此排列各组。$D$ 和 $E$ 均可独立执行，文法不允许将聚合嵌入选择子句。
+
+反例 \code{evict take 2} 缺少分号，\code{dispatch take budget;} 则把代价误作名额。

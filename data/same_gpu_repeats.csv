@@ -1,0 +1,13 @@
+gpu,a,b,arms,same_implementation,changed_outputs,total,primer_diff
+1,load1/0,load1/1,IA,False,4,2048,0
+1,load1/0,load1/4,IA,False,3,2048,0
+1,load1/0,load1/5,II,True,2,2048,0
+1,load1/1,load1/4,AA,True,1,2048,0
+1,load1/1,load1/5,AI,False,2,2048,0
+1,load1/4,load1/5,AI,False,3,2048,0
+0,load0/0,load0/1,AI,False,2,2048,0
+0,load0/0,load0/2,AI,False,0,2048,0
+0,load0/0,load0/3,AA,True,1,2048,0
+0,load0/1,load0/2,II,True,2,2048,0
+0,load0/1,load0/3,IA,False,3,2048,0
+0,load0/2,load0/3,IA,False,1,2048,0
