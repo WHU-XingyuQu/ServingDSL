@@ -1,6 +1,6 @@
 # ServingDSL · 请求调度与 KV 缓存回收的策略语言
 
-[核心代码片段](docs/core.md) · [完整测试用例](docs/tests.md) · [在线播放（4 分 26 秒）](https://whu-xingyuqu.github.io/ServingDSL/) · [下载 MP4](https://github.com/WHU-XingyuQu/ServingDSL/releases/download/v1.0.0/ServingDSL-demo.mp4)
+[核心代码片段](docs/core.md) · [完整测试用例](docs/tests.md) · [在线播放（4 分 26 秒）](https://whu-xingyuqu.github.io/ServingDSL/) · [下载 MP4](https://github.com/WHU-XingyuQu/ServingDSL/releases/download/demo-v2/ServingDSL-demo.mp4)
 
 高并发推理中，相邻两轮决策之间可能只改变一个请求或一个缓存块。ServingDSL 从策略语句中提取字段依赖，区分可在写入时维护的条件和必须在查询时判断的条件。以最近最少使用策略为例，执行以下命令即可看到扫描排序计划如何变为堆维护计划。
 
@@ -12,6 +12,32 @@ python -B check/study.py
 ~~~
 
 课程报告《编译原理、方法和技术在高并发大语言模型推理服务领域的应用》的完整 LaTeX 工程、CPU 原型、测试与测量资料。解压后在根目录操作。Python 代码依赖 CPython 3.10 标准库，保留断言开启。
+
+## 复现视频中的五段终端操作
+
+录屏使用公开提交 `762a849`、CPython 3.10 和 Windows PowerShell。录制脚本自动输入命令并选取重点行。以下命令均在项目根目录执行，第一条语句有意触发 `1:24 E08 expected cost`。改用 `budget` 后可查看完整语法树和两份计划。
+
+~~~powershell
+# 00:30
+python -B check/selector.py --source "dispatch where need <= slots take slots;"
+python -B check/selector.py --source "dispatch where need <= budget take slots;"
+
+# 01:01
+Get-Content policies/lru.dsl
+python -B check/selector.py --file policies/lru.dsl
+
+# 01:34
+python -B check/run.py --rate 240
+python -B check/run.py --check
+
+# 02:35
+python -B language/derivation.py | Select-Object -Skip 16 -First 16
+
+# 03:51
+python -B verify.py | Select-Object -Last 5
+~~~
+
+`Select-Object` 只用于截取画面中讲解的行。去掉管道即可查看完整输出。最后一段根据仓库内的 L40 记录复算配对指标，运行时无需 GPU。
 
 ## 第 2–7 章的语言示例
 
