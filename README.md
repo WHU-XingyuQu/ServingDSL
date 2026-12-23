@@ -1,6 +1,6 @@
 # ServingDSL · 请求调度与 KV 缓存回收的策略语言
 
-[核心代码片段](docs/core.md) · [完整测试用例](docs/tests.md) · [演示视频（4 分 26 秒）](https://github.com/WHU-XingyuQu/ServingDSL/releases/tag/v1.0.0) · [下载 MP4](https://github.com/WHU-XingyuQu/ServingDSL/releases/download/v1.0.0/ServingDSL-demo.mp4)
+[核心代码片段](docs/core.md) · [完整测试用例](docs/tests.md) · [在线播放（4 分 26 秒）](https://whu-xingyuqu.github.io/ServingDSL/) · [下载 MP4](https://github.com/WHU-XingyuQu/ServingDSL/releases/download/v1.0.0/ServingDSL-demo.mp4)
 
 高并发推理中，相邻两轮决策之间可能只改变一个请求或一个缓存块。ServingDSL 从策略语句中提取字段依赖，区分可在写入时维护的条件和必须在查询时判断的条件。以最近最少使用策略为例，执行以下命令即可看到扫描排序计划如何变为堆维护计划。
 
