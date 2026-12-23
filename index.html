@@ -27,13 +27,13 @@ video{width:100%;height:100%;display:block}
 .row2{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d0dce0;padding:0 4px 12px;margin-bottom:8px}
 h2{font-size:18px;margin:0}.time{font:14px Consolas,monospace;color:#506473}
 ol{list-style:none;padding:0;margin:0}
-li button{cursor:pointer;display:flex;align-items:center;gap:15px;width:100%;border:0;background:transparent;padding:clamp(9px,1.01vw,15px) 10px;border-radius:6px;text-align:left;font:inherit;color:inherit;font-size:clamp(14px,1.12vw,16px)}
+li button{cursor:pointer;display:flex;align-items:center;gap:15px;width:100%;border:0;background:transparent;padding:clamp(6px,.63vw,10px) 10px;border-radius:6px;text-align:left;font:inherit;color:inherit;font-size:clamp(14px,1.12vw,16px)}
 li button:hover{background:#e6eeee}li button[aria-current]{background:#dbf1e9;color:#075d51;font-weight:650}
 li span{font:14px Consolas,monospace;color:#097562}
 footer{margin-top:24px;padding-top:17px;border-top:1px solid #d3dee2;color:#506473;font-size:13px;flex-wrap:wrap}
 footer a{font-size:13px}
 @media(max-width:960px){section{display:block}aside{margin-top:22px}ol{display:grid;grid-template-columns:1fr 1fr}nav{gap:12px}header{padding:14px 0}main{width:94%}.row{margin:18px 0 15px}}
-@media(max-width:620px){ol{display:block}.brand{font-size:17px;gap:5px}.brand b{font-size:18px}nav a{font-size:12px}nav{gap:12px;flex-wrap:wrap}header{gap:10px;flex-wrap:wrap}footer{gap:7px}.by{font-size:13px}h1{font-size:21px}.player{border-radius:6px}#start span:before{border-width:8px 0 8px 13px}}
+@media(max-width:620px){ol{display:block}li button{padding:11px 10px}.brand{font-size:17px;gap:5px}.brand b{font-size:18px}nav a{font-size:12px}nav{gap:12px;flex-wrap:wrap}header{gap:10px;flex-wrap:wrap}footer{gap:7px}.by{font-size:13px}h1{font-size:21px}.player{border-radius:6px}#start span:before{border-width:8px 0 8px 13px}}
 </style>
 </head>
 <body>
@@ -49,8 +49,8 @@ footer a{font-size:13px}
 <div class="row"><h1>高并发大模型推理中的请求调度与 KV 缓存回收</h1><div class="by">编译原理研究项目　/　曲星宇</div></div>
 <section aria-label="项目演示">
 <div class="player">
-<video controls playsinline preload="metadata" poster="poster.jpg" aria-label="从策略语言到增量执行计划" src="ServingDSL-demo.mp4">
-<a href="ServingDSL-demo.mp4">打开 MP4</a>
+<video controls playsinline preload="metadata" poster="poster.jpg" aria-label="从策略语言到增量执行计划" src="ServingDSL-demo.mp4?v=9a89b037">
+<a href="ServingDSL-demo.mp4?v=9a89b037">打开 MP4</a>
 </video>
 <button id="start" aria-label="播放演示视频"><span></span></button>
 </div>
@@ -58,17 +58,20 @@ footer a{font-size:13px}
 <div class="row2"><h2>视频章节</h2><div class="time">04:26 · 1080p</div></div>
 <ol>
 <li><button data-t="0"><span>00:00</span>连续调度中的重复计算</button></li>
-<li><button data-t="14.56"><span>00:14</span>DSL 解析与语义检查</button></li>
+<li><button data-t="14.56"><span>00:14</span>DSL 解析与语法树</button></li>
+<li><button data-t="30.52"><span>00:30</span>实录 · 类型报错与修正</button></li>
 <li><button data-t="45.88"><span>00:45</span>请求选择与缓存回收</button></li>
-<li><button data-t="94.48"><span>01:34</span>执行计划与轨迹回放</button></li>
+<li><button data-t="61.64"><span>01:01</span>实录 · 编译 LRU 策略</button></li>
+<li><button data-t="94.48"><span>01:34</span>实录 · 九组轨迹校验</button></li>
 <li><button data-t="125.96"><span>02:05</span>依赖分析与增量 IR</button></li>
+<li><button data-t="155.12"><span>02:35</span>实录 · 复用与重新求值</button></li>
 <li><button data-t="185.76"><span>03:05</span>L40 在线实验</button></li>
-<li><button data-t="231.36"><span>03:51</span>吞吐量与尾延迟</button></li>
+<li><button data-t="231.36"><span>03:51</span>实录 · L40 数据复算</button></li>
 <li><button data-t="248.8"><span>04:08</span>增量维护的适用条件</button></li>
 </ol>
 </aside>
 </section>
-<footer><div id="msg" role="status">中文旁白 · 中文字幕</div><a href="https://github.com/WHU-XingyuQu/ServingDSL/releases/download/v1.0.0/ServingDSL-demo.mp4">下载 MP4（24.3 MB）</a></footer>
+<footer><div id="msg" role="status">PowerShell 实录 · 中文旁白及字幕</div><a href="https://github.com/WHU-XingyuQu/ServingDSL/releases/download/demo-v2/ServingDSL-demo.mp4">下载 MP4（23.7 MiB）</a></footer>
 </main>
 <script>
 const video=document.querySelector('video'),start=document.querySelector('#start'),list=Array.from(document.querySelectorAll('li button')),msg=document.querySelector('#msg');
@@ -79,10 +82,15 @@ function sync(){
 function play(){video.play().catch(()=>{start.style.display='none';msg.textContent='请使用播放器左下角的播放按钮，或下载 MP4。'})}
 start.style.display='block';
 start.onclick=play;
-video.addEventListener('play',()=>{start.style.display='none';msg.textContent='中文旁白 · 中文字幕'});
+video.addEventListener('play',()=>{start.style.display='none';msg.textContent='PowerShell 实录 · 中文旁白及字幕'});
 video.addEventListener('timeupdate',sync);
 video.addEventListener('error',()=>{start.style.display='none';msg.textContent='视频加载失败，请刷新页面或下载 MP4。'});
 for(const b of list)b.onclick=()=>{video.currentTime=Number(b.dataset.t);play();sync();if(innerWidth<=960)video.scrollIntoView({block:'center'})};
+const seek=Number(new URLSearchParams(location.search).get('t'));
+if(seek>0 && seek<266.48){
+ const jump=()=>{video.currentTime=seek;sync()};
+ if(video.readyState>=1)jump();else video.addEventListener('loadedmetadata',jump,{once:true});
+}
 sync();
 </script>
 </body>
